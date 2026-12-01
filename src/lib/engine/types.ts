@@ -1,0 +1,182 @@
+export type EventCategory =
+  | "kuliah"
+  | "organisasi"
+  | "kerja"
+  | "pribadi"
+  | "tugas";
+
+export type EventStatus = "aktif" | "draf";
+
+export type LoadBand = "ringan" | "padat" | "overload";
+
+export type ConflictLevel = "keras" | "lunak" | "beban";
+
+export type DecisionType =
+  | "aman"
+  | "bisa_dengan_syarat"
+  | "pertimbangkan_ulang";
+
+export interface EventItem {
+  id: string;
+  judul: string;
+  kategori: EventCategory;
+  tanggal: string; // YYYY-MM-DD (Asia/Jakarta)
+  mulaiMenit: number; // minutes from 00:00
+  selesaiMenit: number; // minutes from 00:00
+  lokasi: string;
+  status: EventStatus;
+  catatan?: string;
+  fleksibel?: boolean;
+  sumberAI?: boolean;
+}
+
+export interface TaskItem {
+  id: string;
+  judul: string;
+  mataKuliah: string;
+  deadlineTanggal: string; // YYYY-MM-DD
+  deadlineJam: string; // e.g. "23.59"
+  estimasiJamMin: number;
+  estimasiJamMaks: number;
+  punyaSlotKerja: boolean;
+  selesai: boolean;
+}
+
+export interface CapacityProfile {
+  kapasitasJamPerHari: number; // K, default 8
+  jedaMinMenit: number; // default 30
+  tidurMinJam: number; // default 7
+  transitMenit: number; // default 30
+  zonaWaktu: string; // Asia/Jakarta
+}
+
+export interface ConflictItem {
+  id: string;
+  level: ConflictLevel;
+  subtipe: "irisan_waktu" | "jeda_kurang" | "potong_istirahat" | "hari_overload" | "minggu_rawan";
+  tanggal: string;
+  eventIds: string[];
+  judulTerkait: string[];
+  pesan: string;
+  jedaMenit?: number;
+}
+
+export interface DailyScore {
+  tanggal: string;
+  skor: number; // 0..100
+  pita: LoadBand;
+  jamTerikat: number;
+  jamTugas: number;
+  jamTransit: number;
+  jamKosong: number;
+  rincian: {
+    R: number;
+    J: number;
+    M: number;
+    Q: number;
+    poinR: number;
+    poinJ: number;
+    poinM: number;
+    poinQ: number;
+  };
+}
+
+export interface WeeklyScore {
+  skor: number; // 0..100
+  pita: LoadBand;
+  rataRata: number;
+  maksimum: number;
+  isRawan: boolean;
+  jumlahOverload: number;
+  jumlahPadat: number;
+  hariBerturutPadat: number;
+  harian: DailyScore[];
+}
+
+export interface StructuredReason {
+  kode:
+    | "BENTROK_KERAS"
+    | "BENTROK_LUNAK_JEDA"
+    | "BENTROK_LUNAK_TIDUR"
+    | "HARI_OVERLOAD_BARU"
+    | "MINGGU_RAWAN"
+    | "SKOR_MINGGUAN_NAIK"
+    | "AMAN_MUAT";
+  teks: string;
+  angka?: Record<string, number | string>;
+}
+
+export interface AlternativeSlot {
+  id: string;
+  label: string;
+  targetEventId: string;
+  dariTanggal: string;
+  keTanggal: string;
+  mulaiMenit: number;
+  selesaiMenit: number;
+  skorHariBaru: number;
+  pitaHariBaru: LoadBand;
+  skorMingguBaru: number;
+  draftEventsAdjusted: EventItem[];
+}
+
+export interface SimulationResult {
+  sebelum: WeeklyScore;
+  sesudah: WeeklyScore;
+  konflikBaru: ConflictItem[];
+  semuaKonflikSesudah: ConflictItem[];
+  keputusan: DecisionType;
+  alasan: StructuredReason[];
+  slotAlternatif: AlternativeSlot[];
+  penjelasanCadangan: string;
+  langkahCadangan: string[];
+  hariTerdampak: Array<{
+    tanggal: string;
+    skorSebelum: number;
+    pitaSebelum: LoadBand;
+    skorSesudah: number;
+    pitaSesudah: LoadBand;
+  }>;
+}
+
+export interface OrgTemplate {
+  id: string;
+  nama: string;
+  jenis: string;
+  peranContoh: string;
+  masaKepengurusan: string;
+  jamPerMingguMin: number;
+  jamPerMingguMaks: number;
+  fasePuncak: string;
+  rapatRutin: Array<{
+    offsetHari: number; // 0=Sen .. 6=Min
+    mulaiMenit: number;
+    selesaiMenit: number;
+    judul: string;
+    lokasi: string;
+  }>;
+}
+
+export interface DemoPersona {
+  id: string;
+  nama: string;
+  peran: string;
+  ringkasan: string;
+  contohKalimat: string;
+  profil: CapacityProfile;
+  acara: EventItem[];
+  tugas: TaskItem[];
+}
+
+export interface AIExtractDraft {
+  acara: EventItem[];
+  perluKonfirmasi: string[];
+  keyakinan: number;
+  sumber: "ai" | "cadangan_lokal";
+}
+
+export interface AIExplainOutput {
+  ringkasan: string;
+  langkahSaran: string[];
+  sumber: "ai" | "templat_cadangan";
+}

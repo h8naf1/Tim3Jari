@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Low-Fidelity Wireframe — Penjadwal Cerdas Mahasiswa (PWA)</title>
+  <style>
+    :root {
+      --bg-canvas: #eceef1;
+      --wire-white: #ffffff;
+      --wire-tint: #f4f4f6;
+      --wire-mid: #e4e5e9;
+      --wire-border: #2c2e33;
+      --wire-muted-border: #9ca0aa;
+      --wire-ink: #18191c;
+      --wire-muted: #5a5f6b;
+      --wire-badge-bg: #18191c;
+      --wire-badge-fg: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--wire-ink);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Control Bar (hidden on print) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #18191c;
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #000;
+    }
+
+    .toolbar-title h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .toolbar-title p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #c7cad1;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tb-btn {
+      appearance: none;
+      border: 1px solid #525660;
+      background: #2b2d33;
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tb-btn:hover { background: #3b3e47; }
+    .tb-btn.active {
+      background: #ffffff;
+      color: #18191c;
+      border-color: #ffffff;
+    }
+
+    /* Flow Overview Banner */
+    .flow-header {
+      max-width: 1400px;
+      margin: 20px auto 12px;
+      padding: 14px 20px;
+      background: var(--wire-white);
+      border: 1.5px solid var(--wire-border);
+      border-radius: 10px;
+    }
+
+    .flow-header h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .flow-pill {
+      padding: 5px 10px;
+      border: 1.5px solid var(--wire-border);
+      border-radius: 999px;
+      background: var(--wire-tint);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .flow-pill.active-step {
+      background: var(--wire-ink);
+      color: #fff;
+    }
+
+    .flow-arrow {
+      font-weight: 700;
+      color: var(--wire-muted);
+    }
+
+    /* Board Grid */
+    .board {
+      max-width: 1400px;
+      margin: 0 auto 48px;
+      padding: 8px 20px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+
+    body.mode-interactive .board {
+      display: flex;
+      justify-content: center;
+      max-width: 960px;
+    }
+
+    body.mode-interactive .screen-column {
+      display: none;
+      width: 100%;
+      max-width: 820px;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    body.mode-interactive .screen-column.is-current {
+      display: grid;
+    }
+
+    @media (max-width: 760px) {
+      body.mode-interactive .screen-column.is-current {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .screen-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .screen-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .screen-meta h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .screen-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border: 1px solid var(--wire-border);
+      border-radius: 4px;
+      background: var(--wire-white);
+    }
+
+    /* Phone Frame (360px mobile PWA) */
+    .phone {
+      width: 360px;
+      max-width: 100%;
+      min-height: 680px;
+      background: var(--wire-white);
+      border: 2px solid var(--wire-border);
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      border-bottom: 1px solid var(--wire-mid);
+      background: var(--wire-tint);
+    }
+
+    .offline-banner {
+      display: none;
+      background: var(--wire-mid);
+      border-bottom: 1.5px dashed var(--wire-border);
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    body.show-offline .offline-banner {
+      display: block;
+    }
+
+    .phone-body {
+      flex: 1;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* Low-fi Wireframe Primitives */
+    .w-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .w-box {
+      border: 1.5px solid var(--wire-border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: var(--wire-white);
+      position: relative;
+    }
+
+    .w-box-tint {
+      background: var(--wire-tint);
+    }
+
+    .w-box-dashed {
+      border: 1.5px dashed var(--wire-border);
+      background: var(--wire-tint);
+    }
+
+    .w-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #f4f4f6,
+        #f4f4f6 5px,
+        #dcdfe5 5px,
+        #dcdfe5 8px
+      );
+    }
+
+    .w-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--wire-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--wire-white);
+      white-space: nowrap;
+    }
+
+    .w-pill-dark {
+      background: var(--wire-ink);
+      color: #fff;
+    }
+
+    .w-pill-dashed {
+      border-style: dashed;
+      background: var(--wire-tint);
+    }
+
+    .w-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .w-subtitle {
+      font-size: 11.5px;
+      color: var(--wire-muted);
+      margin: 2px 0 0;
+    }
+
+    .w-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--wire-muted);
+    }
+
+    .w-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .w-unit {
+      font-size: 11px;
+      color: var(--wire-muted);
+      font-weight: 600;
+    }
+
+    /* Summary Cards Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .summary-card {
+      border: 1.5px solid var(--wire-border);
+      border-radius: 10px;
+      padding: 7px;
+      background: var(--wire-tint);
+    }
+
+    .summary-card .w-num { font-size: 16px; }
+    .summary-card .mini-caption {
+      font-size: 10px;
+      color: var(--wire-muted);
+      margin-top: 2px;
+    }
+
+    /* Segmented & Filter Tabs */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1.5px solid var(--wire-border);
+      border-radius: 999px;
+      padding: 2px;
+      background: var(--wire-tint);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .segmented span {
+      padding: 4px 6px;
+      border-radius: 999px;
+    }
+
+    .segmented .seg-active {
+      background: var(--wire-ink);
+      color: #fff;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--wire-mid);
+      padding-bottom: 5px;
+      color: var(--wire-muted);
+    }
+
+    .filter-tabs .tab-active {
+      color: var(--wire-ink);
+      border-bottom: 2px solid var(--wire-ink);
+      padding-bottom: 4px;
+      margin-bottom: -6px;
+    }
+
+    /* 7-day strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .day-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+    }
+
+    .day-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1.5px solid var(--wire-muted-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .day-circle.selected {
+      background: var(--wire-ink);
+      color: #fff;
+      border-color: var(--wire-ink);
+    }
+
+    .day-load {
+      font-size: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid var(--wire-muted-border);
+    }
+
+    /* Event Blocks */
+    .event-block {
+      border: 1.5px solid var(--wire-border);
+      border-left: 5px solid var(--wire-ink);
+      border-radius: 8px;
+      padding: 7px 9px;
+      background: var(--wire-white);
+      font-size: 11.5px;
+    }
+
+    .event-block.draft {
+      border-style: dashed;
+      border-left-style: dashed;
+      background: var(--wire-tint);
+    }
+
+    .event-meta {
+      font-size: 10.5px;
+      color: var(--wire-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .status-footer {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--wire-border);
+      background: var(--wire-mid);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .now-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .now-line::after {
+      content: "";
+      flex: 1;
+      height: 1.5px;
+      background: var(--wire-ink);
+    }
+
+    /* Buttons & Inputs */
+    .w-btn {
+      width: 100%;
+      border: 1.5px solid var(--wire-border);
+      border-radius: 999px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      background: var(--wire-white);
+      color: var(--wire-ink);
+      cursor: pointer;
+    }
+
+    .w-btn-primary {
+      background: var(--wire-ink);
+      color: #fff;
+    }
+
+    .w-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .w-input {
+      border: 1.5px solid var(--wire-border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12.5px;
+      background: var(--wire-white);
+      min-height: 58px;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      border: 1px solid var(--wire-border);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--wire-tint);
+      cursor: pointer;
+    }
+
+    .chip.active-chip {
+      background: var(--wire-ink);
+      color: #fff;
+    }
+
+    /* Bottom Sheet Grabber */
+    .grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--wire-muted-border);
+      margin: 0 auto 4px;
+    }
+
+    /* Bottom Nav + FAB */
+    .bottom-nav {
+      border-top: 1.5px solid var(--wire-border);
+      background: var(--wire-white);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px 8px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .nav-item {
+      padding: 5px 4px;
+      border-radius: 999px;
+      color: var(--wire-muted);
+      cursor: pointer;
+    }
+
+    .nav-item.nav-active {
+      background: var(--wire-mid);
+      color: var(--wire-ink);
+      border: 1px solid var(--wire-border);
+    }
+
+    .fab {
+      position: absolute;
+      right: 14px;
+      bottom: 62px;
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      background: var(--wire-ink);
+      color: #fff;
+      border: 2px solid var(--wire-border);
+      font-size: 24px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Comparison Grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Heatmap 7 Cells */
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .hm-cell {
+      border: 1.5px solid var(--wire-border);
+      border-radius: 8px;
+      padding: 6px 2px;
+      text-align: center;
+      font-size: 10px;
+      background: var(--wire-white);
+      cursor: pointer;
+    }
+
+    .hm-cell.hm-padat { background: var(--wire-mid); }
+    .hm-cell.hm-selected {
+      outline: 2.5px solid var(--wire-ink);
+      outline-offset: 1px;
+    }
+
+    .hm-score {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      display: block;
+      margin: 2px 0;
+    }
+
+    .hm-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      display: block;
+    }
+
+    /* Factor Bars */
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+
+    .bar-track {
+      height: 7px;
+      border: 1px solid var(--wire-border);
+      border-radius: 999px;
+      background: var(--wire-white);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--wire-ink);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid var(--wire-border);
+      border-radius: 999px;
+      overflow: hidden;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .stepper span {
+      padding: 3px 9px;
+    }
+
+    .stepper .st-btn {
+      background: var(--wire-tint);
+      border-left: 1px solid var(--wire-border);
+      border-right: 1px solid var(--wire-border);
+    }
+
+    /* Numbered Callout Badges */
+    .callout {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--wire-badge-bg);
+      color: var(--wire-badge-fg);
+      font-size: 10px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .callout-float {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      z-index: 5;
+      border: 1.5px solid #fff;
+    }
+
+    body.hide-annotations .callout,
+    body.hide-annotations .annotations {
+      display: none;
+    }
+
+    /* Annotation Card below each screen */
+    .annotations {
+      background: var(--wire-white);
+      border: 1.5px solid var(--wire-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 11.5px;
+    }
+
+    .annotations h4 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--wire-muted);
+    }
+
+    .annotations ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .annotations li {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+    }
+
+    .sticky-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--wire-mid);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hint-interactive {
+      display: none;
+      max-width: 820px;
+      margin: 0 auto 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      background: var(--wire-white);
+      border: 1.5px dashed var(--wire-border);
+      border-radius: 8px;
+    }
+
+    body.mode-interactive .hint-interactive { display: block; }
+
+    /* Print / PDF Styles */
+    @media print {
+      body { background: #fff; }
+      .toolbar, .hint-interactive { display: none !important; }
+      .flow-header { margin: 0 0 14px; break-after: avoid; }
+      .board {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 18px !important;
+        padding: 0 !important;
+      }
+      .screen-column {
+        display: flex !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .phone { width: 100%; min-height: 620px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="toolbar">
+    <div class="toolbar-title">
+      <h1>Wireframe Low-Fidelity — Penjadwal Cerdas Mahasiswa (PWA)</h1>
+      <p>6 Layar Inti Alur Utama Demo • Mobile-first 360px • Grayscale Wireframe + Anotasi Fitur Kunci</p>
+    </div>
+    <div class="toolbar-controls">
+      <button class="tb-btn active" id="btnBoard" onclick="setMode('board')">Mode Board (6 Layar)</button>
+      <button class="tb-btn" id="btnInteractive" onclick="setMode('interactive')">Mode Klik Interaktif</button>
+      <button class="tb-btn" id="btnOffline" onclick="toggleOffline()">Simulasi Luring: OFF</button>
+      <button class="tb-btn" id="btnAnno" onclick="toggleAnnotations()">Anotasi: ON</button>
+      <button class="tb-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+  </header>
+
+  <section class="flow-header">
+    <h2>Alur Utama Penggunaan (Skenario Demo: Aktivis Berlapis Ditawari UKM Kedua)</h2>
+    <div class="flow-steps">
+      <button class="flow-pill active-step" data-step="1" onclick="goScreen(1)">01. Kalender & Ringkasan (F1, F4)</button>
+      <span class="flow-arrow">&rarr;</span>
+      <button class="flow-pill" data-step="2" onclick="goScreen(2)">02. Input Kalimat / AI (F2)</button>
+      <span class="flow-arrow">&rarr;</span>
+      <button class="flow-pill" data-step="3" onclick="goScreen(3)">03. Simulasi Before–After (F6)</button>
+      <span class="flow-arrow">&rarr;</span>
+      <button class="flow-pill" data-step="4" onclick="goScreen(4)">04. Kartu Keputusan (F7)</button>
+      <span class="flow-arrow">&rarr;</span>
+      <button class="flow-pill" data-step="5" onclick="goScreen(5)">05. Heatmap Beban (F5)</button>
+      <span class="flow-arrow">&rarr;</span>
+      <button class="flow-pill" data-step="6" onclick="goScreen(6)">06. Profil Kapasitas (F8)</button>
+    </div>
+  </section>
+
+  <div class="hint-interactive">
+    <strong>Mode Interaktif aktif:</strong> Klik tombol utama, FAB <strong>(+)</strong>, tab navigasi bawah, atau pill alur di atas untuk menelusuri perpindahan antar layar.
+  </div>
+
+  <main class="board">
+
+    <!-- ==================== SCREEN 01 ==================== -->
+    <article class="screen-column is-current" data-screen="1">
+      <div class="screen-meta">
+        <h3>01. Kalender &amp; Ringkasan</h3>
+        <span class="screen-tag">F1 · F4 · Mode Demo</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.30 WIB</span>
+          <span>PWA • Standalone</span>
+        </div>
+        <div class="offline-banner">[!] Kamu sedang luring. Kalender &amp; mode demo tetap aktif.</div>
+
+        <div class="phone-body">
+          <div class="w-row" style="position:relative;">
+            <div>
+              <span class="w-pill w-pill-dashed">Mode Demo: Aktivis Berlapis &#9662;</span>
+              <p class="w-title" style="margin-top:4px;">Selamat sore, Raka</p>
+              <p class="w-subtitle">Minggu ini padat di Rabu &amp; Kamis.</p>
+            </div>
+            <span class="callout">1</span>
+          </div>
+
+          <div class="summary-strip" style="position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="summary-card">
+              <div class="w-label">Skor</div>
+              <div><span class="w-num">64</span> <span class="w-unit">/100</span></div>
+              <div class="mini-caption">Padat</div>
+            </div>
+            <div class="summary-card">
+              <div class="w-label">Kosong</div>
+              <div><span class="w-num">12</span> <span class="w-unit">jam</span></div>
+              <div class="mini-caption">Tersisa</div>
+            </div>
+            <div class="summary-card">
+              <div class="w-label">Bentrok</div>
+              <div><span class="w-num">1</span> <span class="w-unit">kasus</span></div>
+              <div class="mini-caption">Lunak</div>
+            </div>
+          </div>
+
+          <div style="position:relative;">
+            <span class="callout callout-float">3</span>
+            <div class="segmented">
+              <span class="seg-active">Hari</span>
+              <span>Minggu</span>
+              <span>Bulan</span>
+            </div>
+            <div class="filter-tabs" style="margin-top:7px;">
+              <span class="tab-active">Semua (8)</span>
+              <span>Bentrok (1)</span>
+              <span>Padat (2)</span>
+              <span>Draf (0)</span>
+            </div>
+          </div>
+
+          <div class="week-strip" style="position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="day-cell"><span>Sen</span><div class="day-circle">29</div><span class="day-load">R 38</span></div>
+            <div class="day-cell"><span>Sel</span><div class="day-circle">30</div><span class="day-load">P 54</span></div>
+            <div class="day-cell"><span>Rab</span><div class="day-circle">31</div><span class="day-load">R 45</span></div>
+            <div class="day-cell"><span>Kam</span><div class="day-circle selected">1</div><span class="day-load">P 62</span></div>
+            <div class="day-cell"><span>Jum</span><div class="day-circle">2</div><span class="day-load">R 40</span></div>
+            <div class="day-cell"><span>Sab</span><div class="day-circle">3</div><span class="day-load">R 20</span></div>
+            <div class="day-cell"><span>Min</span><div class="day-circle">4</div><span class="day-load">R 15</span></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:7px; position:relative;">
+            <span class="callout callout-float">5</span>
+            <div class="event-block">
+              <div class="w-row">
+                <strong>Kuliah Pemrograman Web</strong>
+                <span class="w-pill">Kuliah</span>
+              </div>
+              <div class="event-meta">13.00–15.00 • Gd. FTI R.204</div>
+            </div>
+
+            <div class="now-line">15.30</div>
+
+            <div class="event-block">
+              <div class="w-row">
+                <strong>Rapat Himpunan Divisi Acara</strong>
+                <span class="w-pill">Organisasi</span>
+              </div>
+              <div class="event-meta">16.00–18.50 • Sekretariat</div>
+              <div class="status-footer">
+                <span>[&#9650;] Jeda rapat berikutnya mepet</span>
+                <span>Lihat detail &rarr;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="fab" title="Tambah kegiatan baru" onclick="goScreen(2)">+</button>
+
+        <nav class="bottom-nav" style="position:relative;">
+          <span class="callout callout-float" style="top:-10px; left:6px; right:auto;">6</span>
+          <div class="nav-item nav-active" onclick="goScreen(1)">Kalender</div>
+          <div class="nav-item" onclick="goScreen(5)">Beban</div>
+          <div class="nav-item" onclick="goScreen(5)">Tugas</div>
+          <div class="nav-item" onclick="goScreen(6)">Profil</div>
+        </nav>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 01)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Mode Demo &amp; Sapaan:</strong> Ganti 3 persona tanpa login; ringkasan 1 kalimat sesuai konteks waktu.</span></li>
+          <li><span class="callout">2</span><span><strong>Kartu Ringkasan:</strong> Pola angka besar + unit kecil (skor mingguan, jam kosong, bentrok).</span></li>
+          <li><span class="callout">3</span><span><strong>Kontrol Tampilan &amp; Filter:</strong> Segmented <code>Hari/Minggu/Bulan</code> + tab filter berjumlah.</span></li>
+          <li><span class="callout">4</span><span><strong>Jalur 7 Hari:</strong> Lingkaran tanggal + chip beban mini (<code>R/P/O</code> + angka) di bawah tiap hari.</span></li>
+          <li><span class="callout">5</span><span><strong>Blok Kegiatan &amp; Kaki Status:</strong> Garis waktu-sekarang + kaki status bentrok berikon &amp; tautan aksi.</span></li>
+          <li><span class="callout">6</span><span><strong>Navigasi Ibu Jari:</strong> 4 tab bawah + FAB <code>(+)</code> sebagai pintu masuk tambah/cek kegiatan.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ==================== SCREEN 02 ==================== -->
+    <article class="screen-column" data-screen="2">
+      <div class="screen-meta">
+        <h3>02. Input Bahasa Alami (AI)</h3>
+        <span class="screen-tag">F2 · Peran AI #1</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.31 WIB</span>
+          <span>Sheet Bawah</span>
+        </div>
+        <div class="offline-banner">[!] Luring: Ekstraksi AI nonaktif. Gunakan tombol "Isi manual".</div>
+
+        <div class="phone-body">
+          <div class="grabber"></div>
+          <div class="w-row" style="position:relative;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <p class="w-title">Tambah kegiatan</p>
+              <span class="w-pill w-pill-dark">AI • Baru</span>
+            </div>
+            <span class="callout">1</span>
+          </div>
+
+          <div style="position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="w-label" style="margin-bottom:4px;">Ketik kegiatan dalam satu kalimat</div>
+            <div class="w-input">
+              "Rapat UKM Selasa dan Kamis jam 7 malam, durasi 2 jam"
+            </div>
+            <div class="chip-wrap" style="margin-top:6px;">
+              <span class="chip">Rapat divisi Rabu 19.00</span>
+              <span class="chip">Kerja lepas Jumat 15.00</span>
+              <span class="chip">Isi manual</span>
+            </div>
+          </div>
+
+          <div class="w-box w-box-tint" style="padding:7px 9px; font-size:10.5px; position:relative;">
+            <span class="callout callout-float">3</span>
+            <strong>Info Privasi:</strong> Hanya teks kalimat di atas yang dikirim ke layanan AI untuk ekstraksi. Tidak disimpan di log server.
+          </div>
+
+          <div class="w-box w-box-dashed" style="position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="w-row" style="margin-bottom:6px;">
+              <span class="w-pill w-pill-dark">Draf dari AI</span>
+              <span class="w-label">Periksa dulu sebelum simpan</span>
+            </div>
+            <div style="font-size:12px; display:flex; flex-direction:column; gap:4px;">
+              <div><strong>Judul:</strong> Rapat UKM</div>
+              <div><strong>Kategori:</strong> Organisasi</div>
+              <div><strong>Jadwal:</strong> Selasa &amp; Kamis, 19.00–21.00 (2 jam)</div>
+              <div style="padding:4px 6px; border:1px dashed var(--wire-border); border-radius:6px; background:#fff; margin-top:2px;">
+                <strong>Lokasi:</strong> <em>[Belum disebut — perlu konfirmasi]</em>
+              </div>
+            </div>
+          </div>
+
+          <div class="sticky-footer" style="position:relative;">
+            <span class="callout callout-float" style="top:0;">5</span>
+            <button class="w-btn w-btn-primary" onclick="goScreen(3)">Simulasikan dampaknya &rarr;</button>
+            <div class="w-btn-row">
+              <button class="w-btn" onclick="goScreen(3)">Ubah manual</button>
+              <button class="w-btn" onclick="goScreen(1)">Batal</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 02)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Pintu Masuk AI Berlabel:</strong> Konten AI ditandai jelas sejak awal agar terpisah dari mesin aturan.</span></li>
+          <li><span class="callout">2</span><span><strong>Input Kalimat + Chip Contoh:</strong> Ukuran teks input &ge;16px (cegah zoom iOS); chip contoh mempercepat input.</span></li>
+          <li><span class="callout">3</span><span><strong>Persetujuan Privasi:</strong> Menjawab kekhawatiran privasi responden survei (27,5%) secara transparan.</span></li>
+          <li><span class="callout">4</span><span><strong>Kartu "Draf dari AI":</strong> Tepi putus-putus menandakan belum masuk kalender; field ragu ditandai <code>perlu_konfirmasi</code>.</span></li>
+          <li><span class="callout">5</span><span><strong>Aksi Sticky &amp; Fallback Manual:</strong> Lanjut ke simulasi atau isi manual bila AI gagal/luring.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ==================== SCREEN 03 ==================== -->
+    <article class="screen-column" data-screen="3">
+      <div class="screen-meta">
+        <h3>03. Simulasi Before–After</h3>
+        <span class="screen-tag">F4 · F5 · F6 · Mesin Aturan</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.31 WIB</span>
+          <span>Simulasi Instan (&lt;2 dtk)</span>
+        </div>
+        <div class="offline-banner">[!] Luring: Mesin aturan tetap menghitung simulasi secara lokal.</div>
+
+        <div class="phone-body">
+          <div class="w-row" style="position:relative;">
+            <div>
+              <p class="w-title">Simulasi dampak</p>
+              <span class="w-pill w-pill-dashed" style="margin-top:3px;">Status: Draf (kalender asli aman)</span>
+            </div>
+            <span class="callout">1</span>
+          </div>
+
+          <div class="compare-grid" style="position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="w-box w-box-tint">
+              <div class="w-label">Sebelum</div>
+              <div style="margin-top:4px;"><span class="w-num">58</span> <span class="w-unit">Minggu</span></div>
+              <div class="w-subtitle">Kamis: <strong>62 (Padat)</strong></div>
+            </div>
+            <div class="w-box w-hatch">
+              <div class="w-label">Sesudah (+Draf)</div>
+              <div style="margin-top:4px;"><span class="w-num">66</span> <span class="w-unit">(+8 poin)</span></div>
+              <div class="w-subtitle" style="color:var(--wire-ink);">Kamis: <strong>82 (Overload)</strong></div>
+            </div>
+          </div>
+
+          <div class="w-box" style="display:flex; flex-direction:column; gap:6px; position:relative;">
+            <span class="callout callout-float">3</span>
+            <div class="w-label">Deteksi Bentrok 3 Level (Mesin Aturan)</div>
+            <div class="w-row" style="font-size:11.5px;">
+              <span>[&#10003;] Bentrok Keras (irisan jam)</span>
+              <strong>0 (Aman)</strong>
+            </div>
+            <div class="w-row" style="font-size:11.5px; padding:4px 6px; background:var(--wire-tint); border-radius:6px;">
+              <span>[&#9650;] Bentrok Lunak (jeda &lt;30 mnt)</span>
+              <strong>1 (Kamis)</strong>
+            </div>
+            <div class="w-row w-hatch" style="font-size:11.5px; padding:4px 6px; border:1px solid var(--wire-border); border-radius:6px;">
+              <span>[!] Tekanan Beban (&ge;75)</span>
+              <strong>Kamis Overload</strong>
+            </div>
+          </div>
+
+          <div class="w-box w-box-tint" style="display:flex; flex-direction:column; gap:6px; position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="w-label">Pratinjau Kamis, 1 Feb</div>
+            <div class="event-block">
+              <strong>Rapat Himpunan</strong>
+              <div class="event-meta">16.00–18.50 • Aktif</div>
+            </div>
+            <div style="text-align:center; font-size:10px; font-weight:700; font-family:monospace;">
+              --- [&#9650;] Jeda hanya 10 menit (min 30 mnt) ---
+            </div>
+            <div class="event-block draft">
+              <div class="w-row">
+                <strong>Rapat UKM</strong>
+                <span class="w-pill w-pill-dashed">Draf</span>
+              </div>
+              <div class="event-meta">19.00–21.00 • Potong waktu istirahat</div>
+            </div>
+          </div>
+
+          <div class="sticky-footer" style="position:relative;">
+            <span class="callout callout-float" style="top:0;">5</span>
+            <button class="w-btn w-btn-primary" onclick="goScreen(4)">Lihat kartu keputusan &rarr;</button>
+            <button class="w-btn" onclick="goScreen(2)">&larr; Ubah jam draf</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 03)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Isolasi Draf:</strong> Ditegaskan bahwa simulasi tidak mengubah kalender asli sampai dikonfirmasi.</span></li>
+          <li><span class="callout">2</span><span><strong>Perbandingan Before–After:</strong> Skor mingguan &amp; hari terdampak berdampingan; <em>Overload</em> diberi pola arsir diagonal.</span></li>
+          <li><span class="callout">3</span><span><strong>Bentrok 3 Level:</strong> Hasil deterministik mesin aturan (Keras, Lunak, Beban) beserta ikon pembeda.</span></li>
+          <li><span class="callout">4</span><span><strong>Pratinjau Timeline Draf:</strong> Menunjukkan posisi blok draf (tepi putus-putus) dan jeda sempit 10 menit.</span></li>
+          <li><span class="callout">5</span><span><strong>Alur Lanjut:</strong> Tombol utama mengarah ke Kartu Keputusan &amp; slot alternatif.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ==================== SCREEN 04 ==================== -->
+    <article class="screen-column" data-screen="4">
+      <div class="screen-meta">
+        <h3>04. Kartu Keputusan &amp; Alternatif</h3>
+        <span class="screen-tag">F7 · Mesin Aturan + AI #2</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.32 WIB</span>
+          <span>Sheet 90%</span>
+        </div>
+        <div class="offline-banner">[!] Luring: Penjelasan AI memakai teks templat deterministik.</div>
+
+        <div class="phone-body">
+          <div class="grabber"></div>
+
+          <div class="w-box w-box-tint" style="border-width:2px; position:relative;">
+            <span class="callout callout-float">1</span>
+            <div class="w-row">
+              <span class="w-pill w-pill-dark">[&#9650;] Bisa dengan syarat</span>
+              <span class="w-pill">Perkiraan</span>
+            </div>
+            <p class="w-title" style="margin-top:6px;">Muat, dengan 1 penyesuaian</p>
+            <p class="w-subtitle">Kamis menjadi Overload &amp; jeda tersisa 10 menit.</p>
+          </div>
+
+          <div class="w-box" style="position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="w-label" style="margin-bottom:4px;">Alasan (Hitungan Mesin Aturan)</div>
+            <ul style="margin:0; padding-left:16px; font-size:11.5px; display:flex; flex-direction:column; gap:3px;">
+              <li>Skor mingguan naik <strong>+8 poin</strong> (58 &rarr; 66, batas &gt;5)</li>
+              <li>Hari Kamis naik dari <strong>62 (Padat)</strong> ke <strong>82 (Overload)</strong></li>
+              <li>Bentrok lunak: jeda Kamis <strong>10 mnt</strong> (min 30 mnt)</li>
+            </ul>
+          </div>
+
+          <div class="w-box w-box-dashed" style="position:relative;">
+            <span class="callout callout-float">3</span>
+            <div class="w-row" style="margin-bottom:4px;">
+              <span class="w-pill w-pill-dark">Penjelasan AI</span>
+              <span class="w-label">Bukan penentu keputusan</span>
+            </div>
+            <p style="margin:0; font-size:11.5px;">
+              "Jadwalmu lebih longgar di Rabu sore. Menggeser sesi Kamis ke Rabu menjaga jeda istirahatmu tetap aman."
+            </p>
+          </div>
+
+          <div style="position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="w-label" style="margin-bottom:5px;">Slot Alternatif (Ketuk untuk memilih)</div>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <div class="chip active-chip">[&#10003;] Geser Kamis &rarr; Rabu 16.00–18.00 (Skor 60 • Aman)</div>
+              <div class="chip">[ ] Geser Kamis &rarr; Jumat 16.00–18.00 (Skor 62 • Padat)</div>
+            </div>
+          </div>
+
+          <div class="w-row" style="font-size:10.5px; position:relative;">
+            <span class="w-subtitle">Skor terasa kurang pas?</span>
+            <div style="display:flex; gap:4px;">
+              <span class="chip">Terlalu ketat</span>
+              <span class="chip">Terlalu longgar</span>
+            </div>
+            <span class="callout">5</span>
+          </div>
+
+          <div class="sticky-footer" style="position:relative;">
+            <span class="callout callout-float" style="top:0;">6</span>
+            <button class="w-btn w-btn-primary" onclick="goScreen(1)">Pakai alternatif &amp; Simpan</button>
+            <div class="w-btn-row">
+              <button class="w-btn" onclick="goScreen(1)">Simpan apa adanya</button>
+              <button class="w-btn" onclick="goScreen(1)">Batal</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 04)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Keputusan Lebih Dulu:</strong> Status (<code>Aman</code> / <code>Bisa dengan syarat</code> / <code>Pertimbangkan ulang</code>) + label <code>Perkiraan</code>.</span></li>
+          <li><span class="callout">2</span><span><strong>Alasan Numerik Transparan:</strong> Angka murni dari mesin aturan; AI tidak boleh mengarang angka baru.</span></li>
+          <li><span class="callout">3</span><span><strong>Blok Penjelasan AI Terpisah:</strong> Dapat diabaikan; otomatis jatuh ke teks templat bila AI gagal/luring.</span></li>
+          <li><span class="callout">4</span><span><strong>Chip Slot Alternatif:</strong> Pilihan konkret agar pengguna tidak buntu saat jadwal padat.</span></li>
+          <li><span class="callout">5</span><span><strong>Kalibrasi Skor:</strong> Tombol koreksi <code>Terlalu ketat</code> / <code>Terlalu longgar</code> sesuai PRD F7.</span></li>
+          <li><span class="callout">6</span><span><strong>Kendali Akhir di Pengguna:</strong> Pengguna memilih menerima alternatif, menyimpan apa adanya, atau batal.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ==================== SCREEN 05 ==================== -->
+    <article class="screen-column" data-screen="5">
+      <div class="screen-meta">
+        <h3>05. Beban Minggu &amp; Heatmap</h3>
+        <span class="screen-tag">F5 · Skor &amp; Faktor R,J,M,Q</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.33 WIB</span>
+          <span>Tab Beban</span>
+        </div>
+        <div class="offline-banner">[!] Luring: Heatmap dihitung langsung dari data lokal.</div>
+
+        <div class="phone-body">
+          <div class="w-row">
+            <p class="w-title">Beban minggu ini</p>
+            <span class="w-pill">&lt; 29 Jan – 4 Feb &gt;</span>
+          </div>
+
+          <div class="w-box w-box-tint" style="position:relative;">
+            <span class="callout callout-float">1</span>
+            <div class="w-row">
+              <div>
+                <div class="w-label">Skor Mingguan (W)</div>
+                <div><span class="w-num">66</span> <span class="w-unit">dari 100</span></div>
+              </div>
+              <span class="w-pill w-pill-dark">[&#9650;] Padat</span>
+            </div>
+            <p class="w-subtitle" style="margin-top:4px;">1 hari Overload (Kamis). Minggu belum berstatus rawan.</p>
+          </div>
+
+          <div style="position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="w-label" style="margin-bottom:5px;">Heatmap 7 Hari (Ketuk hari untuk rincian)</div>
+            <div class="heatmap-grid">
+              <div class="hm-cell">Sen<span class="hm-score">38</span><span class="hm-label">Ringan</span></div>
+              <div class="hm-cell hm-padat">Sel<span class="hm-score">54</span><span class="hm-label">Padat</span></div>
+              <div class="hm-cell">Rab<span class="hm-score">45</span><span class="hm-label">Ringan</span></div>
+              <div class="hm-cell w-hatch hm-selected">Kam<span class="hm-score">82</span><span class="hm-label">Over!</span></div>
+              <div class="hm-cell">Jum<span class="hm-score">40</span><span class="hm-label">Ringan</span></div>
+              <div class="hm-cell">Sab<span class="hm-score">20</span><span class="hm-label">Ringan</span></div>
+              <div class="hm-cell">Min<span class="hm-score">15</span><span class="hm-label">Ringan</span></div>
+            </div>
+            <p class="w-subtitle" style="font-size:10px; margin-top:4px;">Ambang: &lt;50 Ringan · 50–74 Padat · &ge;75 Overload (arsir)</p>
+          </div>
+
+          <div class="w-box" style="display:flex; flex-direction:column; gap:7px; position:relative;">
+            <span class="callout callout-float">3</span>
+            <div class="w-row">
+              <strong>Rincian Kamis, 1 Feb</strong>
+              <span class="w-pill w-hatch">[!] 82 • Overload</span>
+            </div>
+            <div class="bar-row">
+              <div class="w-row"><span><strong>R</strong> Rasio jam aktif (7,5/8 jam)</span><span>65 / 70</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:93%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="w-row"><span><strong>J</strong> Kerapatan jeda (1 jeda &lt;30m)</span><span>3 / 10</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:33%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="w-row"><span><strong>M</strong> Potong waktu istirahat</span><span>10 / 10</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="w-row"><span><strong>Q</strong> Tekanan deadline &lt;48 jam</span><span>4 / 10</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:40%;"></div></div>
+            </div>
+          </div>
+
+          <div class="w-box w-box-tint" style="position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="w-label" style="margin-bottom:4px;">Hari perlu perhatian</div>
+            <div class="w-row" style="font-size:11.5px;">
+              <span><strong>Kamis, 1 Feb</strong> — Overload (82)</span>
+              <span style="text-decoration:underline; cursor:pointer;" onclick="goScreen(1)">Buka hari &rarr;</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="bottom-nav">
+          <div class="nav-item" onclick="goScreen(1)">Kalender</div>
+          <div class="nav-item nav-active" onclick="goScreen(5)">Beban</div>
+          <div class="nav-item" onclick="goScreen(5)">Tugas</div>
+          <div class="nav-item" onclick="goScreen(6)">Profil</div>
+        </nav>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 05)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Skor Mingguan (W):</strong> Angka besar + unit + pita status (tidak pernah angka tanpa label).</span></li>
+          <li><span class="callout">2</span><span><strong>Heatmap 7 Hari Aksesibel:</strong> Menampilkan angka + teks kategori + pola arsir diagonal untuk <em>Overload</em>.</span></li>
+          <li><span class="callout">3</span><span><strong>Rincian Faktor R, J, M, Q:</strong> Membuktikan skor berasal dari rumus transparan (70/10/10/10), bukan tebakan AI.</span></li>
+          <li><span class="callout">4</span><span><strong>Tindak Lanjut:</strong> Daftar hari padat/overload terhubung langsung ke jadwal hari terkait.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ==================== SCREEN 06 ==================== -->
+    <article class="screen-column" data-screen="6">
+      <div class="screen-meta">
+        <h3>06. Profil Kapasitas</h3>
+        <span class="screen-tag">F8 · Personalisasi &amp; Privasi</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span>15.34 WIB</span>
+          <span>Tab Profil</span>
+        </div>
+        <div class="offline-banner">[!] Luring: Pengaturan tersimpan di perangkat.</div>
+
+        <div class="phone-body">
+          <div>
+            <p class="w-title">Profil kapasitas</p>
+            <p class="w-subtitle">Menjadi batas K pada semua hitungan beban &amp; bentrok.</p>
+          </div>
+
+          <div class="w-box" style="display:flex; flex-direction:column; gap:10px; position:relative;">
+            <span class="callout callout-float">1</span>
+            <div class="w-row">
+              <div>
+                <strong style="font-size:12px;">Jam aktif per hari (K)</strong>
+                <div class="w-subtitle">Nilai baku survei: 8 jam</div>
+              </div>
+              <div class="stepper">
+                <span class="st-btn">-</span>
+                <span>8 jam</span>
+                <span class="st-btn">+</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-box" style="display:flex; flex-direction:column; gap:10px; position:relative;">
+            <span class="callout callout-float">2</span>
+            <div class="w-row">
+              <div>
+                <strong style="font-size:12px;">Jeda minimum antar-acara</strong>
+                <div class="w-subtitle">Nilai baku survei: 30 menit</div>
+              </div>
+              <div class="stepper">
+                <span class="st-btn">-</span>
+                <span>30 mnt</span>
+                <span class="st-btn">+</span>
+              </div>
+            </div>
+
+            <div class="w-row" style="border-top:1px solid var(--wire-mid); padding-top:8px;">
+              <div>
+                <strong style="font-size:12px;">Tidur minimum</strong>
+                <div class="w-subtitle">Dipakai cek bentrok lunak (M)</div>
+              </div>
+              <div class="stepper">
+                <span class="st-btn">-</span>
+                <span>7 jam</span>
+                <span class="st-btn">+</span>
+              </div>
+            </div>
+
+            <div class="w-row" style="border-top:1px solid var(--wire-mid); padding-top:8px; font-size:11.5px;">
+              <span>Waktu transit beda lokasi</span>
+              <strong>30 mnt (baku)</strong>
+            </div>
+
+            <div class="w-row" style="border-top:1px solid var(--wire-mid); padding-top:8px; font-size:11.5px;">
+              <span>Zona waktu</span>
+              <strong>WIB (Asia/Jakarta)</strong>
+            </div>
+          </div>
+
+          <div class="w-box w-box-tint" style="font-size:11px; position:relative;">
+            <span class="callout callout-float">3</span>
+            Mengubah kapasitas langsung memperbarui skor semua hari di Kalender &amp; Heatmap.
+          </div>
+
+          <div class="w-box" style="display:flex; flex-direction:column; gap:7px; position:relative;">
+            <span class="callout callout-float">4</span>
+            <div class="w-label">Mode Demo &amp; Privasi</div>
+            <div class="chip-wrap">
+              <span class="chip active-chip">Aktivis Berlapis</span>
+              <span class="chip">Kerja Sampingan</span>
+              <span class="chip">Mahasiswa Baru</span>
+            </div>
+            <button class="w-btn" style="margin-top:4px;">Hapus semua data saya</button>
+          </div>
+        </div>
+
+        <nav class="bottom-nav">
+          <div class="nav-item" onclick="goScreen(1)">Kalender</div>
+          <div class="nav-item" onclick="goScreen(5)">Beban</div>
+          <div class="nav-item" onclick="goScreen(5)">Tugas</div>
+          <div class="nav-item nav-active" onclick="goScreen(6)">Profil</div>
+        </nav>
+      </div>
+
+      <div class="annotations">
+        <h4>Anotasi Fitur Kunci (Layar 06)</h4>
+        <ul>
+          <li><span class="callout">1</span><span><strong>Kapasitas Harian (K):</strong> Default <code>8 jam</code> berdasarkan survei awal (82,5% nyaman &le;8 jam).</span></li>
+          <li><span class="callout">2</span><span><strong>Jeda, Tidur &amp; Zona Waktu:</strong> Default jeda <code>30 mnt</code>, tidur min untuk faktor <code>M</code>, zona eksplisit <code>Asia/Jakarta</code>.</span></li>
+          <li><span class="callout">3</span><span><strong>Umpan Balik Instan:</strong> Kriteria U8 — perubahan batas langsung memperbarui skor tanpa reload.</span></li>
+          <li><span class="callout">4</span><span><strong>Switch Persona Demo &amp; Privasi:</strong> Berpindah antar 3 persona + kontrol hapus seluruh data pengguna.</span></li>
+        </ul>
+      </div>
+    </article>
+
+  </main>
+
+  <script>
+    let currentScreen = 1;
+
+    function setMode(mode) {
+      const isInteractive = mode === 'interactive';
+      document.body.classList.toggle('mode-interactive', isInteractive);
+      document.getElementById('btnBoard').classList.toggle('active', !isInteractive);
+      document.getElementById('btnInteractive').classList.toggle('active', isInteractive);
+      if (isInteractive) goScreen(currentScreen);
+    }
+
+    function goScreen(num) {
+      currentScreen = num;
+      document.querySelectorAll('.screen-column').forEach(el => {
+        el.classList.toggle('is-current', Number(el.dataset.screen) === num);
+      });
+      document.querySelectorAll('.flow-pill').forEach(el => {
+        el.classList.toggle('active-step', Number(el.dataset.step) === num);
+      });
+      if (!document.body.classList.contains('mode-interactive')) {
+        const target = document.querySelector(`.screen-column[data-screen="${num}"]`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function toggleOffline() {
+      const on = document.body.classList.toggle('show-offline');
+      const btn = document.getElementById('btnOffline');
+      btn.textContent = `Simulasi Luring: ${on ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('active', on);
+    }
+
+    function toggleAnnotations() {
+      const hidden = document.body.classList.toggle('hide-annotations');
+      const btn = document.getElementById('btnAnno');
+      btn.textContent = `Anotasi: ${hidden ? 'OFF' : 'ON'}`;
+    }
+  </script>
+</body>
+</html>

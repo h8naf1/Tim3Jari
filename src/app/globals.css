@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+:root {
+  /* Core brand & surfaces — DESIGN-PWA.md */
+  --primary: #2457D6;
+  --on-primary: #FFFFFF;
+  --primary-container: #DEE8FD;
+  --on-primary-container: #0F2A6B;
+  --ink: #14181D;
+  --on-ink: #FFFFFF;
+  --sky: #CFE8FF;
+  --on-sky: #0B2E52;
+  --mint: #C6F2C2;
+  --on-mint: #12400F;
+
+  /* AI (strictly purple) */
+  --ai: #6740D0;
+  --on-ai: #FFFFFF;
+  --ai-container: #EFE9FD;
+  --on-ai-container: #35208A;
+
+  /* Neutral surfaces & text */
+  --background: #F6F7F9;
+  --surface: #FFFFFF;
+  --surface-alt: #EDF0F4;
+  --on-surface: #14181D;
+  --on-surface-muted: #586271;
+  --on-tint-muted: #3E4756;
+  --outline: #E2E6EC;
+  --outline-strong: #7C8696;
+
+  /* Status */
+  --safe: #1E7A4F;
+  --safe-container: #E3F3EA;
+  --on-safe-container: #124D31;
+  --caution: #8A5300;
+  --caution-container: #FFF0D1;
+  --on-caution-container: #5C3700;
+  --alert: #B3261E;
+  --alert-container: #FBE4E1;
+  --on-alert-container: #7A1812;
+  --now-line: #C2410C;
+  --on-now-line: #FFFFFF;
+
+  /* Pastel Summary Gradients (2-stop soft only for summary cards) */
+  --tint-lavender-from: #EDE7FF;
+  --tint-lavender-to: #E2DAFB;
+  --tint-sky-from: #E3F0FF;
+  --tint-sky-to: #D7E8FB;
+  --tint-peach-from: #FFE9DC;
+  --tint-peach-to: #FBDCCB;
+  --tint-mint-from: #DDF7EF;
+  --tint-mint-to: #CFF1E6;
+  --tint-amber-from: #FFF0D0;
+  --tint-amber-to: #FCE5B5;
+
+  /* Category accents */
+  --cat-kuliah: #2F6DB5;
+  --cat-kuliah-bg: #E3EDF9;
+  --cat-organisasi: #C2570C;
+  --cat-organisasi-bg: #FBE9DC;
+  --cat-kerja: #0F766E;
+  --cat-kerja-bg: #DDF1EE;
+  --cat-pribadi: #6B7A2A;
+  --cat-pribadi-bg: #EEF1DC;
+  --cat-tugas: #B83280;
+  --cat-tugas-bg: #F8E3EE;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--on-surface);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--on-surface);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+  }
+
+  /* Focus ring 2px primary, offset 2px */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Tabular numbers for scores & times */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Pastel 2-stop gradients exclusively for summary cards */
+.summary-lavender {
+  background: linear-gradient(135deg, var(--tint-lavender-from), var(--tint-lavender-to));
+}
+.summary-mint {
+  background: linear-gradient(135deg, var(--tint-mint-from), var(--tint-mint-to));
+}
+.summary-amber {
+  background: linear-gradient(135deg, var(--tint-amber-from), var(--tint-amber-to));
+}
+.summary-peach {
+  background: linear-gradient(135deg, var(--tint-peach-from), var(--tint-peach-to));
+}
+.summary-sky {
+  background: linear-gradient(135deg, var(--tint-sky-from), var(--tint-sky-to));
+}
+
+/* Diagonal hatch pattern for Overload cells (non-color visual cue) */
+.overload-hatch {
+  background-color: var(--alert-container);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(179, 38, 30, 0.12) 6px,
+    rgba(179, 38, 30, 0.12) 9px
+  );
+}
+
+/* Soft floating elevation (Level 2 — no glass blur) */
+.elevation-2 {
+  box-shadow: 0 8px 24px rgba(20, 24, 29, 0.12), 0 2px 6px rgba(20, 24, 29, 0.06);
+}
+
+.elevation-nav {
+  box-shadow: 0 -4px 18px rgba(20, 24, 29, 0.06);
+}
+
+/* Hide scrollbars cleanly for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Sheet slide-up motion (320ms cubic-bezier(0.2, 0, 0, 1)) */
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet {
+  animation: sheetSlideUp 320ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
