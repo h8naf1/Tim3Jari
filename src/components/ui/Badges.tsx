@@ -1,12 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type {
   DecisionType,
   EventCategory,
@@ -16,16 +11,16 @@ import { labelPita } from "@/lib/engine/rules";
 
 export const CATEGORY_STYLES: Record<
   EventCategory,
-  { label: string; accent: string; bg: string }
+  { label: string; accent: string }
 > = {
-  kuliah: { label: "Kuliah", accent: "#2F6DB5", bg: "#E3EDF9" },
-  organisasi: { label: "Organisasi", accent: "#C2570C", bg: "#FBE9DC" },
-  kerja: { label: "Kerja", accent: "#0F766E", bg: "#DDF1EE" },
-  pribadi: { label: "Pribadi", accent: "#6B7A2A", bg: "#EEF1DC" },
-  tugas: { label: "Tugas", accent: "#B83280", bg: "#F8E3EE" },
+  kuliah: { label: "Kuliah", accent: "#2F6DB5" },
+  organisasi: { label: "Organisasi", accent: "#C2570C" },
+  kerja: { label: "Kerja", accent: "#0F766E" },
+  pribadi: { label: "Pribadi", accent: "#6B7A2A" },
+  tugas: { label: "Tugas", accent: "#A22D71" },
 };
 
-export function LoadChip({
+export function LoadBadge({
   skor,
   pita,
   compact = false,
@@ -36,10 +31,10 @@ export function LoadChip({
 }) {
   const styles =
     pita === "ringan"
-      ? "bg-[#E3F3EA] text-[#124D31]"
+      ? "bg-[#E7F4EC] text-[#14532D]"
       : pita === "padat"
-      ? "bg-[#FFF0D1] text-[#5C3700]"
-      : "bg-[#FBE4E1] text-[#7A1812]";
+      ? "bg-[#FEF3DC] text-[#713F12]"
+      : "bg-[#FDE8E8] text-[#7F1D1D]";
 
   const Icon =
     pita === "ringan"
@@ -50,78 +45,93 @@ export function LoadChip({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full font-semibold tnum ${styles} ${
-        compact ? "px-1.5 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
+      className={`inline-flex items-center gap-1 rounded-[6px] font-medium font-mono-num ${styles} ${
+        compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-xs"
       }`}
     >
-      <Icon className={compact ? "w-3 h-3 shrink-0" : "w-3.5 h-3.5 shrink-0"} />
+      <Icon
+        className={compact ? "w-3 h-3 shrink-0" : "w-3.5 h-3.5 shrink-0"}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
       <span>{skor}</span>
-      {!compact && <span>{labelPita(pita)}</span>}
+      {!compact && <span className="font-sans">{labelPita(pita)}</span>}
     </span>
   );
 }
 
-export function AIBadge({ text = "AI" }: { text?: string }) {
+/** Quiet, honest AI provenance tag — no sparkle icon, no glow */
+export function AITag({ text = "Catatan AI" }: { text?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#6740D0] text-white px-2.5 py-0.5 text-xs font-semibold tracking-[0.02em]">
-      <Sparkles className="w-3 h-3" />
-      <span>{text}</span>
+    <span className="inline-flex items-center rounded-[6px] bg-[#F5F2FC] border border-[#5B38C4]/20 text-[#462B99] px-2 py-0.5 text-xs font-medium">
+      {text}
     </span>
   );
 }
 
 export function DecisionIcon({ keputusan }: { keputusan: DecisionType }) {
   if (keputusan === "aman") {
-    return <CheckCircle2 className="w-6 h-6 text-[#1E7A4F] shrink-0" />;
+    return (
+      <CheckCircle2
+        className="w-5 h-5 text-[#14532D] shrink-0"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+    );
   }
   if (keputusan === "bisa_dengan_syarat") {
-    return <AlertTriangle className="w-6 h-6 text-[#8A5300] shrink-0" />;
+    return (
+      <AlertTriangle
+        className="w-5 h-5 text-[#713F12] shrink-0"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+    );
   }
-  return <AlertCircle className="w-6 h-6 text-[#B3261E] shrink-0" />;
+  return (
+    <AlertCircle
+      className="w-5 h-5 text-[#7F1D1D] shrink-0"
+      strokeWidth={1.75}
+      aria-hidden="true"
+    />
+  );
 }
 
-/** Original minimal line-art SVG for empty state (per DESIGN-PWA.md: custom open SVG) */
+/** Minimal geometric empty-day mark */
 export function EmptyCalendarIllustration() {
   return (
     <svg
-      width="120"
-      height="96"
-      viewBox="0 0 120 96"
+      width="88"
+      height="68"
+      viewBox="0 0 88 68"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className="mx-auto"
     >
       <rect
-        x="20"
-        y="18"
-        width="80"
-        height="64"
-        rx="14"
+        x="14"
+        y="12"
+        width="60"
+        height="46"
+        rx="8"
         fill="#FFFFFF"
-        stroke="#14181D"
-        strokeWidth="2"
+        stroke="#C7C4BC"
+        strokeWidth="1.5"
+      />
+      <path d="M14 25H74" stroke="#E6E4DF" strokeWidth="1.5" />
+      <path
+        d="M28 8V15M60 8V15"
+        stroke="#71717A"
+        strokeWidth="1.5"
+        strokeLinecap="round"
       />
       <path
-        d="M20 36H100"
-        stroke="#14181D"
-        strokeWidth="2"
-      />
-      <rect x="34" y="11" width="6" height="14" rx="3" fill="#2457D6" />
-      <rect x="80" y="11" width="6" height="14" rx="3" fill="#2457D6" />
-      <circle cx="48" cy="56" r="10" fill="#C6F2C2" />
-      <path
-        d="M44 56L47 59L53 53"
-        stroke="#12400F"
-        strokeWidth="2"
+        d="M35 41L41 47L53 35"
+        stroke="#14532D"
+        strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-      <path
-        d="M66 53H84M66 61H78"
-        stroke="#7C8696"
-        strokeWidth="2"
-        strokeLinecap="round"
       />
     </svg>
   );

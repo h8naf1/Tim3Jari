@@ -1,143 +1,112 @@
 @import "tailwindcss";
 
 :root {
-  /* Core brand & surfaces — DESIGN-PWA.md */
-  --primary: #2457D6;
-  --on-primary: #FFFFFF;
-  --primary-container: #DEE8FD;
-  --on-primary-container: #0F2A6B;
-  --ink: #14181D;
-  --on-ink: #FFFFFF;
-  --sky: #CFE8FF;
-  --on-sky: #0B2E52;
-  --mint: #C6F2C2;
-  --on-mint: #12400F;
+  /* Warm paper neutral ramp */
+  --bg-page: #F7F6F3;
+  --bg-surface: #FFFFFF;
+  --bg-raised: #F0EEEA;
+  --bg-hover: #EAE7E1;
+  --border-hairline: rgba(24, 24, 27, 0.08);
+  --border-control: #C7C4BC;
 
-  /* AI (strictly purple) */
-  --ai: #6740D0;
-  --on-ai: #FFFFFF;
-  --ai-container: #EFE9FD;
-  --on-ai-container: #35208A;
+  /* Three text roles */
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
 
-  /* Neutral surfaces & text */
-  --background: #F6F7F9;
-  --surface: #FFFFFF;
-  --surface-alt: #EDF0F4;
-  --on-surface: #14181D;
-  --on-surface-muted: #586271;
-  --on-tint-muted: #3E4756;
-  --outline: #E2E6EC;
-  --outline-strong: #7C8696;
+  /* Brand accent (used sparingly) */
+  --accent: #2457D6;
+  --accent-soft: #EDF2FD;
+  --accent-ink: #163A91;
 
-  /* Status */
-  --safe: #1E7A4F;
-  --safe-container: #E3F3EA;
-  --on-safe-container: #124D31;
-  --caution: #8A5300;
-  --caution-container: #FFF0D1;
-  --on-caution-container: #5C3700;
-  --alert: #B3261E;
-  --alert-container: #FBE4E1;
-  --on-alert-container: #7A1812;
+  /* Quiet AI surface (no sparkles, no glows) */
+  --ai-surface: #F5F2FC;
+  --ai-border: rgba(91, 56, 196, 0.2);
+  --ai-ink: #462B99;
+
+  /* Semantic status (used in Load Moments & Decision Card) */
+  --safe-bg: #E7F4EC;
+  --safe-ink: #14532D;
+  --safe-dot: #16A34A;
+
+  --caution-bg: #FEF3DC;
+  --caution-ink: #713F12;
+  --caution-dot: #B45309;
+
+  --alert-bg: #FDE8E8;
+  --alert-ink: #7F1D1D;
+  --alert-dot: #DC2626;
+
   --now-line: #C2410C;
-  --on-now-line: #FFFFFF;
 
-  /* Pastel Summary Gradients (2-stop soft only for summary cards) */
-  --tint-lavender-from: #EDE7FF;
-  --tint-lavender-to: #E2DAFB;
-  --tint-sky-from: #E3F0FF;
-  --tint-sky-to: #D7E8FB;
-  --tint-peach-from: #FFE9DC;
-  --tint-peach-to: #FBDCCB;
-  --tint-mint-from: #DDF7EF;
-  --tint-mint-to: #CFF1E6;
-  --tint-amber-from: #FFF0D0;
-  --tint-amber-to: #FCE5B5;
-
-  /* Category accents */
+  /* Category markers */
   --cat-kuliah: #2F6DB5;
-  --cat-kuliah-bg: #E3EDF9;
   --cat-organisasi: #C2570C;
-  --cat-organisasi-bg: #FBE9DC;
   --cat-kerja: #0F766E;
-  --cat-kerja-bg: #DDF1EE;
   --cat-pribadi: #6B7A2A;
-  --cat-pribadi-bg: #EEF1DC;
-  --cat-tugas: #B83280;
-  --cat-tugas-bg: #F8E3EE;
+  --cat-tugas: #A22D71;
+
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   html {
-    background-color: var(--background);
-    color: var(--on-surface);
-    font-family: var(--font-inter), system-ui, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background-color: var(--background);
-    color: var(--on-surface);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
     min-height: 100dvh;
     overflow-x: hidden;
   }
 
-  h1, h2, h3, .font-heading {
-    font-family: var(--font-jakarta), system-ui, sans-serif;
-  }
-
-  /* Focus ring 2px primary, offset 2px */
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
 
-/* Tabular numbers for scores & times */
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
 .tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-/* Pastel 2-stop gradients exclusively for summary cards */
-.summary-lavender {
-  background: linear-gradient(135deg, var(--tint-lavender-from), var(--tint-lavender-to));
-}
-.summary-mint {
-  background: linear-gradient(135deg, var(--tint-mint-from), var(--tint-mint-to));
-}
-.summary-amber {
-  background: linear-gradient(135deg, var(--tint-amber-from), var(--tint-amber-to));
-}
-.summary-peach {
-  background: linear-gradient(135deg, var(--tint-peach-from), var(--tint-peach-to));
-}
-.summary-sky {
-  background: linear-gradient(135deg, var(--tint-sky-from), var(--tint-sky-to));
+/* Hairline border helpers */
+.hairline {
+  border: 1px solid var(--border-hairline);
 }
 
-/* Diagonal hatch pattern for Overload cells (non-color visual cue) */
+/* Non-color Overload pattern (WCAG accessibility) */
 .overload-hatch {
-  background-color: var(--alert-container);
+  background-color: var(--alert-bg);
   background-image: repeating-linear-gradient(
     -45deg,
     transparent,
     transparent 6px,
-    rgba(179, 38, 30, 0.12) 6px,
-    rgba(179, 38, 30, 0.12) 9px
+    rgba(185, 28, 28, 0.1) 6px,
+    rgba(185, 28, 28, 0.1) 9px
   );
 }
 
-/* Soft floating elevation (Level 2 — no glass blur) */
-.elevation-2 {
-  box-shadow: 0 8px 24px rgba(20, 24, 29, 0.12), 0 2px 6px rgba(20, 24, 29, 0.06);
+/* Restrained neutral elevation */
+.shadow-float {
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08), 0 1px 2px rgba(24, 24, 27, 0.05);
 }
 
-.elevation-nav {
-  box-shadow: 0 -4px 18px rgba(20, 24, 29, 0.06);
+.shadow-subtle {
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
 }
 
-/* Hide scrollbars cleanly for horizontal carousels */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -146,11 +115,11 @@
   scrollbar-width: none;
 }
 
-/* Sheet slide-up motion (320ms cubic-bezier(0.2, 0, 0, 1)) */
-@keyframes sheetSlideUp {
+/* Single purposeful enter motion */
+@keyframes sheetEnter {
   from {
-    transform: translateY(100%);
-    opacity: 0.7;
+    transform: translateY(12px);
+    opacity: 0;
   }
   to {
     transform: translateY(0);
@@ -159,7 +128,16 @@
 }
 
 .animate-sheet {
-  animation: sheetSlideUp 320ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  animation: sheetEnter 280ms var(--ease-standard) forwards;
+}
+
+/* 1-click Grayscale Low-Fi Wireframe Mode for Figma export */
+.wireframe-mode {
+  filter: grayscale(100%) contrast(1.06);
+}
+
+.wireframe-mode * {
+  box-shadow: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

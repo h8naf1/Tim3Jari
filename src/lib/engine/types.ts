@@ -7,6 +7,16 @@ export type EventCategory =
 
 export type EventStatus = "aktif" | "draf";
 
+export type EventSource =
+  | "manual"
+  | "ai"
+  | "whatsapp"
+  | "krs"
+  | "ics"
+  | "google_calendar"
+  | "organisasi"
+  | "tugas";
+
 export type LoadBand = "ringan" | "padat" | "overload";
 
 export type ConflictLevel = "keras" | "lunak" | "beban";
@@ -28,6 +38,16 @@ export interface EventItem {
   catatan?: string;
   fleksibel?: boolean;
   sumberAI?: boolean;
+  sumber?: EventSource;
+  terlaksana?: boolean; // dipakai pada F14 Review Mingguan
+}
+
+export interface SubTaskItem {
+  id: string;
+  judul: string;
+  estimasiJamMin: number;
+  estimasiJamMaks: number;
+  terjadwal?: boolean;
 }
 
 export interface TaskItem {
@@ -40,6 +60,8 @@ export interface TaskItem {
   estimasiJamMaks: number;
   punyaSlotKerja: boolean;
   selesai: boolean;
+  subtugas?: SubTaskItem[];
+  pengingatStatus?: "aktif" | "ditunda" | "diabaikan";
 }
 
 export interface CapacityProfile {
@@ -53,7 +75,12 @@ export interface CapacityProfile {
 export interface ConflictItem {
   id: string;
   level: ConflictLevel;
-  subtipe: "irisan_waktu" | "jeda_kurang" | "potong_istirahat" | "hari_overload" | "minggu_rawan";
+  subtipe:
+    | "irisan_waktu"
+    | "jeda_kurang"
+    | "potong_istirahat"
+    | "hari_overload"
+    | "minggu_rawan";
   tanggal: string;
   eventIds: string[];
   judulTerkait: string[];
@@ -139,6 +166,17 @@ export interface SimulationResult {
   }>;
 }
 
+export interface SimulationHistoryItem {
+  id: string;
+  judulRingkas: string;
+  waktuSimulasi: string;
+  keputusan: DecisionType;
+  skorSebelum: number;
+  skorSesudah: number;
+  tindakan: "disimpan" | "pakai_alternatif" | "dibatalkan";
+  draftEvents: EventItem[];
+}
+
 export interface OrgTemplate {
   id: string;
   nama: string;
@@ -148,6 +186,8 @@ export interface OrgTemplate {
   jamPerMingguMin: number;
   jamPerMingguMaks: number;
   fasePuncak: string;
+  sumber?: "templat" | "teks_ai";
+  tingkatKeyakinan?: number;
   rapatRutin: Array<{
     offsetHari: number; // 0=Sen .. 6=Min
     mulaiMenit: number;
@@ -179,4 +219,36 @@ export interface AIExplainOutput {
   ringkasan: string;
   langkahSaran: string[];
   sumber: "ai" | "templat_cadangan";
+}
+
+export interface KrsExtractedRow {
+  id: string;
+  judul: string;
+  tanggal: string;
+  mulaiMenit: number;
+  selesaiMenit: number;
+  lokasi: string;
+  keyakinan: number;
+  dipilih: boolean;
+}
+
+export interface SemesterWeekItem {
+  mingguKe: number;
+  rentangTanggal: string;
+  skor: number;
+  pita: LoadBand;
+  agendaAkademik?: string;
+  faseOrganisasi?: string;
+  catatan: string;
+}
+
+export interface WeeklyReviewResult {
+  totalRencana: number;
+  totalTerlaksana: number;
+  persentaseRealisasi: number;
+  jamRencana: number;
+  jamTerlaksana: number;
+  usulanKapasitas: number | null;
+  alasanKalibrasi: string;
+  ringkasanAI: string;
 }

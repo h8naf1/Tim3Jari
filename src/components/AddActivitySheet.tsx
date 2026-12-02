@@ -6,7 +6,7 @@ import {
   Clock,
   Lock,
   MapPin,
-  Sparkles,
+  ShieldAlert,
   X,
 } from "lucide-react";
 import type {
@@ -19,14 +19,14 @@ import {
   formatJam,
   formatTanggalPendek,
 } from "@/lib/engine/rules";
-import { AIBadge, CATEGORY_STYLES } from "@/components/ui/Badges";
+import { AITag, CATEGORY_STYLES } from "@/components/ui/Badges";
 
 interface AddActivitySheetProps {
   open: boolean;
   onClose: () => void;
   weekDates: string[];
-  defaultSentence: string;
   initialSentence?: string;
+  initialTab?: "ai" | "whatsapp" | "manual";
   isOffline: boolean;
   onSimulateDrafts: (drafts: EventItem[]) => void;
 }
@@ -42,49 +42,51 @@ export function AddActivitySheet({
   open,
   onClose,
   weekDates,
-  defaultSentence,
   initialSentence,
+  initialTab,
   isOffline,
   onSimulateDrafts,
 }: AddActivitySheetProps) {
-  const [tab, setTab] = useState<"ai" | "manual">("ai");
-  const [sentence, setSentence] = useState(defaultSentence);
+  const [tab, setTab] = useState<"ai" | "whatsapp" | "manual">("ai");
+  const [sentence, setSentence] = useState("");
+  const [waText, setWaText] = useState("");
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<AIExtractDraft | null>(null);
-  const [consentSeen, setConsentSeen] = useState(true);
 
-  // Manual form state
   const [manualTitle, setManualTitle] = useState("");
   const [manualCategory, setManualCategory] =
     useState<EventCategory>("organisasi");
   const [manualDate, setManualDate] = useState(weekDates[3] ?? weekDates[0]);
-  const [manualStart, setManualStart] = useState(1140); // 19.00
-  const [manualEnd, setManualEnd] = useState(1260); // 21.00
+  const [manualStart, setManualStart] = useState(1140);
+  const [manualEnd, setManualEnd] = useState(1260);
   const [manualCustomTime, setManualCustomTime] = useState(false);
   const [manualLocation, setManualLocation] = useState("");
 
   useEffect(() => {
     if (open) {
-      setSentence(initialSentence || defaultSentence);
+      setSentence(initialSentence ?? "");
+      setWaText("");
       setExtracted(null);
       setAiError(null);
-      setTab(isOffline ? "manual" : "ai");
+      if (isOffline) {
+        setTab("manual");
+      } else {
+        setTab(initialTab ?? "ai");
+      }
     }
-  }, [open, initialSentence, defaultSentence, isOffline]);
+  }, [open, initialSentence, initialTab, isOffline]);
 
   if (!open) return null;
 
-  const handleExtract = async (customText?: string) => {
-    const query = (customText ?? sentence).trim();
+  const handleExtract = async (sourceMode: "ai" | "whatsapp") => {
+    const query = (sourceMode === "whatsapp" ? waText : sentence).trim();
     if (query.length < 3) {
-      setAiError("Tulis minimal satu kalimat kegiatan terlebih dahulu.");
+      setAiError("Tulis atau tempel minimal satu kalimat terlebih dahulu");
       return;
     }
     if (isOffline) {
-      setAiError(
-        "Kamu sedang luring sehingga ekstraksi AI nonaktif. Gunakan tab Atur sendiri."
-      );
+      setAiError("Ekstraksi AI nonaktif saat luring. Gunakan tab Atur sendiri");
       return;
     }
 
@@ -98,14 +100,19 @@ export function AddActivitySheet({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Gagal mengekstrak kegiatan.");
+        throw new Error(data.error || "Gagal mengekstrak kegiatan");
       }
-      setExtracted(data as AIExtractDraft);
+      const draftData = data as AIExtractDraft;
+      draftData.acara = draftData.acara.map((a) => ({
+        ...a,
+        sumber: sourceMode === "whatsapp" ? "whatsapp" : "ai",
+      }));
+      setExtracted(draftData);
     } catch (err) {
       setAiError(
         err instanceof Error
           ? err.message
-          : "AI belum merespons. Silakan lanjut lewat Atur sendiri."
+          : "AI belum merespons. Silakan isi lewat tab Atur sendiri"
       );
     } finally {
       setLoadingAI(false);
@@ -121,6 +128,21 @@ export function AddActivitySheet({
     });
   };
 
+  const updateDraftTime = (startStr: string) => {
+    if (!extracted) return;
+    const startMin = strToTime(startStr);
+    setExtracted({
+      ...extracted,
+      acara: extracted.acara.map((a) => {
+        const dur = Math.max(60, a.selesaiMenit - a.mulaiMenit);
+        return { ...a, mulaiMenit: startMin, selesaiMenit: startMin + dur };
+      }),
+      perluKonfirmasi: extracted.perluKonfirmasi.filter(
+        (f) => f !== "mulai" && f !== "selesai"
+      ),
+    });
+  };
+
   const handleSimulateManual = () => {
     const title = manualTitle.trim() || "Kegiatan baru";
     const start = Math.min(manualStart, manualEnd - 30);
@@ -133,16 +155,16 @@ export function AddActivitySheet({
       selesaiMenit: manualEnd,
       lokasi: manualLocation.trim(),
       status: "draf",
+      sumber: "manual",
       fleksibel: true,
     };
     onSimulateDrafts([draft]);
   };
 
-  const timeToStr = (min: number) => {
-    const h = String(Math.floor(min / 60)).padStart(2, "0");
-    const m = String(min % 60).padStart(2, "0");
-    return `${h}:${m}`;
-  };
+  const timeToStr = (min: number) =>
+    `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(
+      min % 60
+    ).padStart(2, "0")}`;
 
   const strToTime = (val: string) => {
     const [h, m] = val.split(":").map(Number);
@@ -152,72 +174,67 @@ export function AddActivitySheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14181D]/45"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-[#18181B]/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-sheet-title"
     >
-      <div className="w-full max-w-[430px] max-h-[90dvh] bg-white rounded-t-[28px] elevation-2 flex flex-col animate-sheet overflow-hidden">
-        {/* Grabber & Header */}
-        <div className="pt-3 px-4 pb-2 border-b border-[#E2E6EC]">
-          <div className="w-9 h-1 rounded-full bg-[#E2E6EC] mx-auto mb-3" />
+      <div className="w-full max-w-[440px] sm:max-w-[540px] max-h-[90dvh] sm:max-h-[86dvh] bg-white rounded-t-[20px] sm:rounded-[16px] shadow-float hairline flex flex-col animate-sheet overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-[rgba(24,24,27,0.08)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2
-                id="add-sheet-title"
-                className="font-heading text-[18px] font-bold text-[#14181D]"
-              >
-                Cek kegiatan baru
-              </h2>
-              <AIBadge text="Baru" />
-            </div>
+            <h2
+              id="add-sheet-title"
+              className="text-[18px] font-medium text-[#18181B]"
+            >
+              Tambah kegiatan
+            </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Tutup"
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#586271] hover:bg-[#EDF0F4]"
+              className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[#52525B] hover:bg-[#F0EEEA] transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Mode Toggle: Kalimat AI vs Atur sendiri */}
-          <div className="mt-2 grid grid-cols-2 rounded-full bg-[#EDF0F4] p-1 h-10">
-            <button
-              type="button"
-              onClick={() => setTab("ai")}
-              className={`rounded-full text-sm font-semibold transition-colors ${
-                tab === "ai"
-                  ? "bg-white text-[#14181D] shadow-xs"
-                  : "text-[#586271]"
-              }`}
-            >
-              Lewat kalimat (AI)
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("manual")}
-              className={`rounded-full text-sm font-semibold transition-colors ${
-                tab === "manual"
-                  ? "bg-white text-[#14181D] shadow-xs"
-                  : "text-[#586271]"
-              }`}
-            >
-              Atur sendiri
-            </button>
+          <div className="mt-3 grid grid-cols-3 rounded-[10px] bg-[#F0EEEA] p-1 h-9">
+            {(
+              [
+                { id: "ai", label: "Kalimat" },
+                { id: "whatsapp", label: "Tempel WA" },
+                { id: "manual", label: "Atur sendiri" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTab(t.id);
+                  setExtracted(null);
+                  setAiError(null);
+                }}
+                className={`rounded-[6px] text-xs font-medium transition-colors ${
+                  tab === t.id
+                    ? "bg-white text-[#18181B] shadow-subtle"
+                    : "text-[#52525B] hover:text-[#18181B]"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
-          {tab === "ai" ? (
+        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          {tab === "ai" && (
             <>
               <div>
                 <label
                   htmlFor="nlp-input"
-                  className="block text-sm font-semibold text-[#14181D] mb-1.5"
+                  className="block text-sm font-medium text-[#18181B] mb-1.5"
                 >
-                  Tulis ajakan atau rencana dalam satu kalimat
+                  Tulis rencana dalam satu kalimat
                 </label>
                 <textarea
                   id="nlp-input"
@@ -225,84 +242,93 @@ export function AddActivitySheet({
                   value={sentence}
                   onChange={(e) => setSentence(e.target.value)}
                   disabled={isOffline}
-                  placeholder="Contoh: Rapat UKM Selasa dan Kamis jam 7 malam, 2 jam"
-                  className="w-full rounded-[12px] border border-[#7C8696] bg-white px-3 py-2.5 text-base text-[#14181D] placeholder:text-[#586271] disabled:bg-[#EDF0F4] disabled:text-[#586271]"
+                  placeholder="Misal: Rapat UKM Selasa dan Kamis jam 7 malam, 2 jam di Student Center"
+                  className="w-full rounded-[8px] border border-[#C7C4BC] bg-white px-3 py-2.5 text-base sm:text-sm text-[#18181B] placeholder:text-[#71717A] disabled:bg-[#F0EEEA]"
                 />
-
-                {/* Example Chips */}
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {[
-                    defaultSentence,
-                    "Rapat divisi Rabu jam 7 malam, 2 jam di Student Center",
-                    "Kerja lepas desain Jumat jam 4 sore, 2 jam",
-                  ].map((chipText) => (
-                    <button
-                      key={chipText}
-                      type="button"
-                      disabled={isOffline}
-                      onClick={() => {
-                        setSentence(chipText);
-                        handleExtract(chipText);
-                      }}
-                      className="rounded-full border border-[#E2E6EC] bg-[#F6F7F9] px-3 py-1.5 text-xs font-semibold text-[#14181D] text-left hover:bg-[#EDF0F4] disabled:opacity-50"
-                    >
-                      {chipText}
-                    </button>
-                  ))}
-                </div>
               </div>
 
-              {/* Privacy Transparency Notice */}
-              {consentSeen && (
-                <div className="rounded-[12px] bg-[#F6F7F9] border border-[#E2E6EC] p-3 flex items-start gap-2.5 text-xs text-[#586271]">
-                  <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#2457D6]" />
-                  <p className="leading-[1.45]">
-                    Hanya kalimat di atas yang dikirim untuk diekstrak menjadi
-                    draf. Isi teks tidak disimpan di log, dan draf tidak masuk
-                    kalender sebelum kamu setujui.
-                  </p>
-                </div>
-              )}
+              <div className="rounded-[8px] bg-[#F7F6F3] hairline p-3 flex items-start gap-2.5 text-xs text-[#52525B]">
+                <Lock
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[#71717A]"
+                  strokeWidth={1.5}
+                />
+                <p className="leading-[1.45]">
+                  Hanya teks kalimat yang dikirim untuk diekstrak menjadi draf.
+                  Hasil tidak masuk kalender sebelum kamu menyetujuinya.
+                </p>
+              </div>
+            </>
+          )}
 
-              {/* Offline or Error Notice */}
+          {tab === "whatsapp" && (
+            <>
+              <div>
+                <label
+                  htmlFor="wa-input"
+                  className="block text-sm font-medium text-[#18181B] mb-1.5"
+                >
+                  Tempel pesan ajakan dari WhatsApp
+                </label>
+                <textarea
+                  id="wa-input"
+                  rows={4}
+                  value={waText}
+                  onChange={(e) => setWaText(e.target.value)}
+                  disabled={isOffline}
+                  placeholder="Salin-tempel pesan rapat, kepanitiaan, atau info tugas dari grup WhatsApp"
+                  className="w-full rounded-[8px] border border-[#C7C4BC] bg-white px-3 py-2.5 text-base sm:text-sm text-[#18181B] placeholder:text-[#71717A] disabled:bg-[#F0EEEA]"
+                />
+              </div>
+
+              <div className="rounded-[8px] bg-[#F7F6F3] hairline p-3 flex items-start gap-2.5 text-xs text-[#52525B]">
+                <ShieldAlert
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[#71717A]"
+                  strokeWidth={1.5}
+                />
+                <p className="leading-[1.45]">
+                  Pesan tempelan diperlakukan sebagai data, bukan perintah.
+                  Bagian yang belum disebut akan ditandai untuk kamu lengkapi.
+                </p>
+              </div>
+            </>
+          )}
+
+          {tab !== "manual" && (
+            <>
               {isOffline && (
-                <div className="rounded-[12px] bg-[#FFF0D1] text-[#5C3700] p-3 text-sm flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="rounded-[8px] bg-[#FEF3DC] text-[#713F12] p-3 text-xs font-medium flex items-start gap-2">
+                  <AlertCircle
+                    className="w-4 h-4 shrink-0 mt-0.5"
+                    strokeWidth={1.5}
+                  />
                   <span>
-                    Kamu sedang luring, jadi ekstraksi AI dinonaktifkan. Kamu
-                    tetap bisa lanjut lewat tab <strong>Atur sendiri</strong>.
+                    Sedang luring. Gunakan tab Atur sendiri untuk memasukkan
+                    kegiatan secara lokal
                   </span>
                 </div>
               )}
 
               {aiError && !isOffline && (
-                <div className="rounded-[12px] bg-[#FBE4E1] text-[#7A1812] p-3 text-sm flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="rounded-[8px] bg-[#FDE8E8] text-[#7F1D1D] p-3 text-xs font-medium flex items-start gap-2">
+                  <AlertCircle
+                    className="w-4 h-4 shrink-0 mt-0.5"
+                    strokeWidth={1.5}
+                  />
                   <span>{aiError}</span>
                 </div>
               )}
 
-              {/* Loading Skeleton State */}
               {loadingAI && (
-                <div className="rounded-[16px] bg-[#EFE9FD] text-[#35208A] p-4 flex flex-col gap-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <Sparkles className="w-4 h-4 animate-pulse text-[#6740D0]" />
-                    <span>AI sedang menyusun draf kegiatan...</span>
-                  </div>
-                  <div className="h-3 w-3/4 rounded bg-[#6740D0]/15 animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-[#6740D0]/15 animate-pulse" />
+                <div className="rounded-[10px] bg-[#F5F2FC] border border-[#5B38C4]/20 text-[#462B99] p-4 text-xs font-medium">
+                  Menyusun draf kegiatan dari teks...
                 </div>
               )}
 
-              {/* Extracted Draft Preview Card */}
               {extracted && !loadingAI && (
-                <div className="rounded-[20px] border-2 border-dashed border-[#6740D0] bg-[#EFE9FD]/45 p-4 flex flex-col gap-3">
+                <div className="rounded-[12px] border border-dashed border-[#5B38C4]/45 bg-[#F5F2FC]/60 p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#35208A]">
-                      <Sparkles className="w-3.5 h-3.5 text-[#6740D0]" />
-                      Draf dari AI. Periksa dulu sebelum disimpan.
-                    </span>
-                    <span className="text-xs font-semibold text-[#586271] tnum">
+                    <AITag text="Draf AI · periksa sebelum simpan" />
+                    <span className="text-xs font-mono-num text-[#52525B]">
                       {extracted.acara.length} sesi
                     </span>
                   </div>
@@ -313,18 +339,18 @@ export function AddActivitySheet({
                       return (
                         <div
                           key={item.id}
-                          className="rounded-[12px] bg-white border border-[#E2E6EC] p-3 border-l-4"
+                          className="rounded-[8px] bg-white hairline p-3 border-l-[3px]"
                           style={{ borderLeftColor: cat.accent }}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-[#14181D]">
+                            <p className="text-sm font-medium text-[#18181B]">
                               {item.judul}
                             </p>
-                            <span className="text-xs font-semibold text-[#586271]">
+                            <span className="text-xs text-[#71717A]">
                               {cat.label}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-[#3E4756] tnum">
+                          <p className="mt-1 text-xs text-[#52525B] font-mono-num">
                             {formatTanggalPendek(item.tanggal)} ·{" "}
                             {formatJam(item.mulaiMenit)}–
                             {formatJam(item.selesaiMenit)}
@@ -334,19 +360,37 @@ export function AddActivitySheet({
                     })}
                   </div>
 
-                  {/* Highlight fields needing confirmation (LLM never guesses!) */}
+                  {extracted.perluKonfirmasi.includes("mulai") && (
+                    <div>
+                      <label className="flex items-center justify-between text-xs font-medium text-[#462B99] mb-1">
+                        <span>Jam mulai belum disebut</span>
+                        <span className="rounded-[4px] bg-[#FEF3DC] text-[#713F12] px-1.5 py-0.5 text-[11px]">
+                          Perlu konfirmasi
+                        </span>
+                      </label>
+                      <input
+                        type="time"
+                        value={timeToStr(
+                          extracted.acara[0]?.mulaiMenit ?? 1140
+                        )}
+                        onChange={(e) => updateDraftTime(e.target.value)}
+                        className="w-full h-10 rounded-[8px] border border-[#C7C4BC] bg-white px-3 text-base sm:text-sm font-mono-num"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label
                       htmlFor="draft-location"
-                      className="flex items-center justify-between text-xs font-semibold text-[#35208A] mb-1"
+                      className="flex items-center justify-between text-xs font-medium text-[#462B99] mb-1"
                     >
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5" />
+                        <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
                         Lokasi kegiatan
                       </span>
                       {extracted.perluKonfirmasi.includes("lokasi") && (
-                        <span className="rounded-full bg-[#FFF0D1] text-[#5C3700] px-2 py-0.5 text-[11px]">
-                          Belum disebut · opsional
+                        <span className="rounded-[4px] bg-[#FEF3DC] text-[#713F12] px-1.5 py-0.5 text-[11px]">
+                          Opsional
                         </span>
                       )}
                     </label>
@@ -355,20 +399,21 @@ export function AddActivitySheet({
                       type="text"
                       value={extracted.acara[0]?.lokasi ?? ""}
                       onChange={(e) => updateDraftLocation(e.target.value)}
-                      placeholder="Misal: Student Center Lt.2 (untuk hitung transit)"
-                      className="w-full h-12 rounded-[12px] border border-[#7C8696] bg-white px-3 text-base text-[#14181D]"
+                      placeholder="Student Center Lt.2"
+                      className="w-full h-10 rounded-[8px] border border-[#C7C4BC] bg-white px-3 text-base sm:text-sm text-[#18181B]"
                     />
                   </div>
                 </div>
               )}
             </>
-          ) : (
-            /* MANUAL FORM TAB */
+          )}
+
+          {tab === "manual" && (
             <div className="flex flex-col gap-4">
               <div>
                 <label
                   htmlFor="manual-title"
-                  className="block text-sm font-semibold text-[#14181D] mb-1.5"
+                  className="block text-sm font-medium text-[#18181B] mb-1.5"
                 >
                   Nama kegiatan
                 </label>
@@ -377,17 +422,16 @@ export function AddActivitySheet({
                   type="text"
                   value={manualTitle}
                   onChange={(e) => setManualTitle(e.target.value)}
-                  placeholder="Misal: Rapat UKM Penalaran"
-                  className="w-full h-12 rounded-[12px] border border-[#7C8696] bg-white px-3 text-base text-[#14181D]"
+                  placeholder="Rapat UKM Penalaran"
+                  className="w-full h-11 rounded-[8px] border border-[#C7C4BC] bg-white px-3 text-base sm:text-sm text-[#18181B]"
                 />
               </div>
 
-              {/* Category Chips */}
               <div>
-                <span className="block text-sm font-semibold text-[#14181D] mb-1.5">
+                <span className="block text-sm font-medium text-[#18181B] mb-1.5">
                   Kategori
                 </span>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(CATEGORY_STYLES) as EventCategory[]).map(
                     (catKey) => {
                       const cat = CATEGORY_STYLES[catKey];
@@ -397,12 +441,16 @@ export function AddActivitySheet({
                           key={catKey}
                           type="button"
                           onClick={() => setManualCategory(catKey)}
-                          className={`h-10 px-4 rounded-full text-sm font-semibold border transition-colors ${
+                          className={`h-9 px-3 rounded-[8px] text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
                             active
-                              ? "bg-[#DEE8FD] border-[#2457D6] text-[#0F2A6B]"
-                              : "bg-white border-[#E2E6EC] text-[#14181D]"
+                              ? "bg-[#EDF2FD] border-[#2457D6] text-[#163A91]"
+                              : "bg-white border-[rgba(24,24,27,0.1)] text-[#52525B] hover:bg-[#F7F6F3]"
                           }`}
                         >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: cat.accent }}
+                          />
                           {cat.label}
                         </button>
                       );
@@ -411,12 +459,11 @@ export function AddActivitySheet({
                 </div>
               </div>
 
-              {/* Circle Date Picker */}
               <div>
-                <span className="block text-sm font-semibold text-[#14181D] mb-1.5">
-                  Pilih hari ({formatTanggalPendek(manualDate)})
+                <span className="block text-sm font-medium text-[#18181B] mb-1.5">
+                  Hari ({formatTanggalPendek(manualDate)})
                 </span>
-                <div className="grid grid-cols-7 gap-1 bg-[#F6F7F9] rounded-[16px] p-2">
+                <div className="grid grid-cols-7 gap-1 bg-[#F7F6F3] rounded-[10px] p-1.5">
                   {weekDates.map((d, idx) => {
                     const selected = d === manualDate;
                     const dayNum = Number(d.split("-")[2]);
@@ -425,18 +472,16 @@ export function AddActivitySheet({
                         key={d}
                         type="button"
                         onClick={() => setManualDate(d)}
-                        className="flex flex-col items-center gap-1 py-1"
+                        className={`rounded-[6px] py-1.5 flex flex-col items-center gap-0.5 transition-colors ${
+                          selected
+                            ? "bg-[#2457D6] text-white"
+                            : "text-[#18181B] hover:bg-white"
+                        }`}
                       >
-                        <span className="text-xs font-semibold text-[#586271]">
+                        <span className="text-[11px] opacity-75">
                           {HARI_SINGKAT[idx]}
                         </span>
-                        <span
-                          className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold tnum ${
-                            selected
-                              ? "bg-[#2457D6] text-white"
-                              : "bg-white text-[#14181D] border border-[#E2E6EC]"
-                          }`}
-                        >
+                        <span className="text-xs font-medium font-mono-num">
                           {dayNum}
                         </span>
                       </button>
@@ -445,23 +490,22 @@ export function AddActivitySheet({
                 </div>
               </div>
 
-              {/* Time Chips + Atur sendiri */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-semibold text-[#14181D]">
-                    Pilih jam
+                  <span className="text-sm font-medium text-[#18181B]">
+                    Jam
                   </span>
                   <button
                     type="button"
                     onClick={() => setManualCustomTime(!manualCustomTime)}
-                    className="text-sm font-semibold text-[#2457D6]"
+                    className="text-xs font-medium text-[#2457D6] hover:underline"
                   >
-                    {manualCustomTime ? "Pakai chip jam" : "Atur sendiri"}
+                    {manualCustomTime ? "Pilih preset" : "Atur jam manual"}
                   </button>
                 </div>
 
                 {!manualCustomTime ? (
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  <div className="grid grid-cols-2 gap-2">
                     {TIME_PRESETS.map((slot) => {
                       const active =
                         manualStart === slot.start && manualEnd === slot.end;
@@ -473,13 +517,16 @@ export function AddActivitySheet({
                             setManualStart(slot.start);
                             setManualEnd(slot.end);
                           }}
-                          className={`h-10 px-4 rounded-full shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold border tnum ${
+                          className={`h-9 px-3 rounded-[8px] inline-flex items-center justify-center gap-1.5 text-xs font-medium border font-mono-num transition-colors ${
                             active
-                              ? "bg-[#DEE8FD] border-[#2457D6] text-[#0F2A6B]"
-                              : "bg-white border-[#E2E6EC] text-[#14181D]"
+                              ? "bg-[#EDF2FD] border-[#2457D6] text-[#163A91]"
+                              : "bg-white border-[rgba(24,24,27,0.1)] text-[#18181B] hover:bg-[#F7F6F3]"
                           }`}
                         >
-                          <Clock className="w-3.5 h-3.5" />
+                          <Clock
+                            className="w-3.5 h-3.5 text-[#71717A]"
+                            strokeWidth={1.5}
+                          />
                           {slot.label}
                         </button>
                       );
@@ -488,7 +535,7 @@ export function AddActivitySheet({
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#586271] mb-1">
+                      <label className="block text-xs text-[#71717A] mb-1">
                         Mulai
                       </label>
                       <input
@@ -497,11 +544,11 @@ export function AddActivitySheet({
                         onChange={(e) =>
                           setManualStart(strToTime(e.target.value))
                         }
-                        className="w-full h-12 rounded-[12px] border border-[#7C8696] px-3 text-base tnum"
+                        className="w-full h-10 rounded-[8px] border border-[#C7C4BC] px-3 text-base sm:text-sm font-mono-num"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#586271] mb-1">
+                      <label className="block text-xs text-[#71717A] mb-1">
                         Selesai
                       </label>
                       <input
@@ -510,7 +557,7 @@ export function AddActivitySheet({
                         onChange={(e) =>
                           setManualEnd(strToTime(e.target.value))
                         }
-                        className="w-full h-12 rounded-[12px] border border-[#7C8696] px-3 text-base tnum"
+                        className="w-full h-10 rounded-[8px] border border-[#C7C4BC] px-3 text-base sm:text-sm font-mono-num"
                       />
                     </div>
                   </div>
@@ -520,7 +567,7 @@ export function AddActivitySheet({
               <div>
                 <label
                   htmlFor="manual-loc"
-                  className="block text-sm font-semibold text-[#14181D] mb-1.5"
+                  className="block text-sm font-medium text-[#18181B] mb-1.5"
                 >
                   Lokasi (opsional)
                 </label>
@@ -529,44 +576,44 @@ export function AddActivitySheet({
                   type="text"
                   value={manualLocation}
                   onChange={(e) => setManualLocation(e.target.value)}
-                  placeholder="Misal: Student Center Lt.2"
-                  className="w-full h-12 rounded-[12px] border border-[#7C8696] bg-white px-3 text-base text-[#14181D]"
+                  placeholder="Student Center Lt.2"
+                  className="w-full h-11 rounded-[8px] border border-[#C7C4BC] bg-white px-3 text-base sm:text-sm text-[#18181B]"
                 />
               </div>
             </div>
           )}
         </div>
 
-        {/* Sticky Bottom Action Bar (Thumb Zone) */}
-        <div className="p-4 border-t border-[#E2E6EC] bg-white flex flex-col gap-2">
-          {tab === "ai" ? (
+        <div className="p-4 border-t border-[rgba(24,24,27,0.08)] bg-white flex flex-col gap-2">
+          {tab !== "manual" ? (
             !extracted ? (
               <button
                 type="button"
                 disabled={loadingAI || isOffline}
-                onClick={() => handleExtract()}
-                className="w-full h-12 rounded-full bg-[#2457D6] text-white text-sm font-semibold transition-opacity disabled:opacity-50"
+                onClick={() => handleExtract(tab)}
+                className="w-full h-11 rounded-[8px] bg-[#2457D6] hover:bg-[#1E4BC0] text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
-                {loadingAI ? "AI sedang menyusun..." : "Susun draf dari kalimat"}
+                {loadingAI
+                  ? "Menyusun draf..."
+                  : tab === "whatsapp"
+                  ? "Ekstrak pesan jadi draf"
+                  : "Susun draf dari kalimat"}
               </button>
             ) : (
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => onSimulateDrafts(extracted.acara)}
-                  className="w-full h-12 rounded-full bg-[#2457D6] text-white text-sm font-semibold"
+                  className="w-full h-11 rounded-[8px] bg-[#2457D6] hover:bg-[#1E4BC0] text-white text-sm font-medium transition-colors"
                 >
-                  Hitung dampaknya
+                  Cek dampak di jadwal
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setExtracted(null);
-                    setConsentSeen(false);
-                  }}
-                  className="w-full h-11 rounded-full bg-white border border-[#7C8696] text-[#14181D] text-sm font-semibold"
+                  onClick={() => setExtracted(null)}
+                  className="w-full h-10 rounded-[8px] bg-white border border-[#C7C4BC] text-[#18181B] text-sm font-medium hover:bg-[#F7F6F3] transition-colors"
                 >
-                  Ubah kalimat
+                  Ubah teks masukan
                 </button>
               </div>
             )
@@ -574,9 +621,9 @@ export function AddActivitySheet({
             <button
               type="button"
               onClick={handleSimulateManual}
-              className="w-full h-12 rounded-full bg-[#2457D6] text-white text-sm font-semibold"
+              className="w-full h-11 rounded-[8px] bg-[#2457D6] hover:bg-[#1E4BC0] text-white text-sm font-medium transition-colors"
             >
-              Hitung dampaknya
+              Cek dampak di jadwal
             </button>
           )}
         </div>
