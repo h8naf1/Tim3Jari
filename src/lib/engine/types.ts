@@ -105,6 +105,14 @@ export interface DailyScore {
     poinJ: number;
     poinM: number;
     poinQ: number;
+    poinREksak: number;
+    poinJEksak: number;
+    poinMEksak: number;
+    poinQEksak: number;
+    totalSebelumCap: number;
+    jumlahJedaKurang: number;
+    jumlahTugasMendesak: number;
+    jumlahPerpindahanLokasi: number;
   };
 }
 

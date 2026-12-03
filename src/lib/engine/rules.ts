@@ -38,6 +38,12 @@ export const BULAN_SINGKAT = [
   "Des",
 ] as const;
 
+/** Format number cleanly in Indonesian decimal comma style (e.g. 1.5 -> "1,5", 2.0 -> "2") */
+export function formatAngka(n: number): string {
+  const fixed = Number.isInteger(n) ? String(n) : String(Number(n.toFixed(1)));
+  return fixed.replace(".", ",");
+}
+
 /** Format minutes from midnight to 24h dot format per DESIGN-PWA.md (e.g. "19.00") */
 export function formatJam(menit: number): string {
   const clamped = ((menit % 1440) + 1440) % 1440;
@@ -261,11 +267,18 @@ export function calculateDailyScore(
   }).length;
   const Q = Math.min(1, urgentTasks / 2);
 
-  const poinR = Math.round(70 * R);
-  const poinJ = Math.round(10 * J);
-  const poinM = Math.round(10 * M);
-  const poinQ = Math.round(10 * Q);
-  const skor = Math.min(100, Math.round(70 * R + 10 * J + 10 * M + 10 * Q));
+  const poinREksak = Number((70 * R).toFixed(1));
+  const poinJEksak = Number((10 * J).toFixed(1));
+  const poinMEksak = Number((10 * M).toFixed(1));
+  const poinQEksak = Number((10 * Q).toFixed(1));
+  const totalSebelumCap = Number(
+    (poinREksak + poinJEksak + poinMEksak + poinQEksak).toFixed(1)
+  );
+  const poinR = Math.round(poinREksak);
+  const poinJ = Math.round(poinJEksak);
+  const poinM = Math.round(poinMEksak);
+  const poinQ = Math.round(poinQEksak);
+  const skor = Math.min(100, Math.round(totalSebelumCap));
   const totalTerpakai = jamTerikat + jamTugas + jamTransit;
   const jamKosong = Math.max(0, Number((K - totalTerpakai).toFixed(1)));
 
@@ -282,10 +295,18 @@ export function calculateDailyScore(
       J: Number(J.toFixed(2)),
       M,
       Q: Number(Q.toFixed(2)),
-      poinR: Math.min(100, poinR),
+      poinR,
       poinJ,
       poinM,
       poinQ,
+      poinREksak,
+      poinJEksak,
+      poinMEksak,
+      poinQEksak,
+      totalSebelumCap,
+      jumlahJedaKurang: tightGaps,
+      jumlahTugasMendesak: urgentTasks,
+      jumlahPerpindahanLokasi: perpindahanLokasi,
     },
   };
 }
@@ -303,7 +324,8 @@ export function calculateWeeklyScore(
   );
 
   const sum = harian.reduce((acc, d) => acc + d.skor, 0);
-  const rataRata = harian.length > 0 ? sum / harian.length : 0;
+  const rataRataExact = harian.length > 0 ? sum / harian.length : 0;
+  const rataRata = Number(rataRataExact.toFixed(1));
   const maksimum = harian.reduce((mx, d) => Math.max(mx, d.skor), 0);
   const skor = Math.min(100, Math.round(0.5 * rataRata + 0.5 * maksimum));
 
@@ -357,7 +379,7 @@ export function calculateWeeklyScore(
     weekly: {
       skor,
       pita: getLoadBand(skor),
-      rataRata: Math.round(rataRata),
+      rataRata,
       maksimum,
       isRawan,
       jumlahOverload,
@@ -477,10 +499,17 @@ function findAlternativeSlots(
   }
 
   return candidates
-    .sort(
-      (a, b) =>
-        a.skorMingguBaru - b.skorMingguBaru || a.skorHariBaru - b.skorHariBaru
-    )
+    .sort((a, b) => {
+      const aWeekend = getDayIndexMon0(a.keTanggal) >= 5 ? 1 : 0;
+      const bWeekend = getDayIndexMon0(b.keTanggal) >= 5 ? 1 : 0;
+      if (aWeekend !== bWeekend && a.pitaHariBaru === "ringan" && b.pitaHariBaru === "ringan") {
+        return aWeekend - bWeekend;
+      }
+      return (
+        a.skorMingguBaru - b.skorMingguBaru ||
+        a.skorHariBaru - b.skorHariBaru
+      );
+    })
     .slice(0, 3);
 }
 

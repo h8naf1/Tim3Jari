@@ -1,50 +1,64 @@
 @import "tailwindcss";
+@import "@heroui/styles";
 
 :root {
-  /* Warm paper neutral ramp */
-  --bg-page: #F7F6F3;
-  --bg-surface: #FFFFFF;
-  --bg-raised: #F0EEEA;
-  --bg-hover: #EAE7E1;
-  --border-hairline: rgba(24, 24, 27, 0.08);
-  --border-control: #C7C4BC;
+  /* Serene Sky-Glass Palette (harmonized from DESIGN-PWA.md + HeroUI v3 + Apple Liquid Glass) */
+  --bg-page: #DCE5F0;
+  --background: #DCE5F0;
+  --foreground: #131B2A;
+  --bg-surface: rgba(255, 255, 255, 0.66);
+  --bg-surface-solid: #FFFFFF;
+  --bg-raised: rgba(255, 255, 255, 0.46);
+  --bg-hover: rgba(19, 27, 42, 0.05);
+  --border-hairline: rgba(19, 27, 42, 0.08);
+  --border-control: rgba(19, 27, 42, 0.16);
 
-  /* Three text roles */
-  --text-primary: #18181B;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
+  /* Deep slate ink (text & dark toast ONLY) */
+  --ink: #131B2A;
 
-  /* Brand accent (used sparingly) */
+  /* Three text roles (WCAG AA >= 5.2:1 on glass & white) */
+  --text-primary: #131B2A;
+  --text-secondary: #445066;
+  --text-muted: #5B677D;
+
+  /* ONE Brand Primary Accent (synced with HeroUI --accent) */
   --accent: #2457D6;
-  --accent-soft: #EDF2FD;
-  --accent-ink: #163A91;
+  --accent-foreground: #FFFFFF;
+  --accent-hover: #1C48B8;
+  --accent-soft: #DCE7FC;
+  --accent-ink: #13317D;
+  --focus: #2457D6;
 
-  /* Quiet AI surface (no sparkles, no glows) */
-  --ai-surface: #F5F2FC;
-  --ai-border: rgba(91, 56, 196, 0.2);
-  --ai-ink: #462B99;
+  /* Quiet AI surface (purple reserved ONLY for AI, per DESIGN-PWA.md) */
+  --ai: #6740D0;
+  --ai-surface: rgba(239, 233, 253, 0.78);
+  --ai-border: rgba(103, 64, 208, 0.2);
+  --ai-ink: #35208A;
 
-  /* Semantic status (used in Load Moments & Decision Card) */
-  --safe-bg: #E7F4EC;
-  --safe-ink: #14532D;
-  --safe-dot: #16A34A;
+  /* Semantic status (synced with HeroUI & DESIGN-PWA.md) */
+  --safe: #1E7A4F;
+  --success: #1E7A4F;
+  --safe-bg: #E3F3EA;
+  --safe-ink: #124D31;
 
-  --caution-bg: #FEF3DC;
-  --caution-ink: #713F12;
-  --caution-dot: #B45309;
+  --caution: #9A5B00;
+  --warning: #B4690E;
+  --caution-bg: #FFF0D1;
+  --caution-ink: #5C3700;
 
-  --alert-bg: #FDE8E8;
-  --alert-ink: #7F1D1D;
-  --alert-dot: #DC2626;
+  --alert: #B3261E;
+  --danger: #C9342B;
+  --alert-bg: #FBE4E1;
+  --alert-ink: #7A1812;
 
   --now-line: #C2410C;
 
-  /* Category markers */
+  /* Category markers (from DESIGN-PWA.md) */
   --cat-kuliah: #2F6DB5;
   --cat-organisasi: #C2570C;
   --cat-kerja: #0F766E;
   --cat-pribadi: #6B7A2A;
-  --cat-tugas: #A22D71;
+  --cat-tugas: #B83280;
 
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -53,15 +67,33 @@
   html {
     background-color: var(--bg-page);
     color: var(--text-primary);
-    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-color: var(--bg-page);
+    /* Calm atmospheric daylight mist so iOS frosted glass genuinely refracts & blurs */
+    background-image:
+      radial-gradient(680px 520px at 8% 4%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(620px 540px at 94% 12%, rgba(182, 212, 248, 0.65) 0%, rgba(182, 212, 248, 0) 65%),
+      radial-gradient(760px 560px at 18% 82%, rgba(196, 228, 224, 0.52) 0%, rgba(196, 228, 224, 0) 64%),
+      radial-gradient(640px 520px at 88% 88%, rgba(206, 216, 246, 0.48) 0%, rgba(206, 216, 246, 0) 62%),
+      linear-gradient(165deg, #E8EFF7 0%, #DCE6F2 48%, #D7E2EE 100%);
+    background-attachment: fixed;
     color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     min-height: 100dvh;
     overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
   }
 
   :focus-visible {
@@ -70,20 +102,164 @@
   }
 }
 
-.font-mono-num {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-
+/* Tabular figures in unified Plus Jakarta Sans */
 .tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-/* Hairline border helpers */
+/* Monospace reserved strictly for mathematical formula inspection drawers */
+.font-formula {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
 .hairline {
   border: 1px solid var(--border-hairline);
+}
+
+/* ===== Crisp Apple iPhone Frosted Glass Material Stack (Zero fuzzy slop borders) ===== */
+.glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid rgba(19, 27, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 10px 28px -12px rgba(19, 34, 62, 0.12),
+    0 1px 2px rgba(19, 34, 62, 0.04);
+}
+
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.64);
+  backdrop-filter: blur(12px) saturate(155%);
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+  border: 1px solid rgba(19, 27, 42, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(19, 34, 62, 0.04);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(19, 27, 42, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 1px 3px rgba(19, 34, 62, 0.05);
+}
+
+/* Tactile hover & press states for interactive cards, tiles, and rows */
+.interactive-tile {
+  transition:
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    box-shadow 180ms var(--ease-standard),
+    transform 180ms var(--ease-standard);
+}
+.interactive-tile:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(36, 87, 214, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 8px 20px -8px rgba(19, 34, 62, 0.14);
+  transform: translateY(-1px);
+}
+.interactive-tile:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.interactive-row {
+  transition:
+    background-color 160ms var(--ease-standard),
+    border-color 160ms var(--ease-standard),
+    box-shadow 160ms var(--ease-standard),
+    transform 160ms var(--ease-standard);
+}
+.interactive-row:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(36, 87, 214, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 5px 14px -6px rgba(19, 34, 62, 0.12);
+}
+.interactive-row:active {
+  transform: scale(0.994);
+}
+
+.glass-track {
+  background: rgba(19, 27, 42, 0.065);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 2px rgba(19, 27, 42, 0.05);
+}
+
+.glass-bar {
+  background: rgba(226, 235, 246, 0.58);
+  backdrop-filter: blur(26px) saturate(195%);
+  -webkit-backdrop-filter: blur(26px) saturate(195%);
+  border-color: rgba(255, 255, 255, 0.62);
+}
+
+.glass-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(246, 250, 255, 0.82) 100%
+  );
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 24px 60px -12px rgba(19, 34, 62, 0.24),
+    0 0 0 1px rgba(19, 27, 42, 0.06);
+}
+
+/* Apple iOS Light Liquid Glass Floating Dock */
+.glass-dock {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(242, 247, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(19, 27, 42, 0.05),
+    0 14px 36px -10px rgba(19, 34, 62, 0.2),
+    0 2px 6px rgba(19, 34, 62, 0.06);
+}
+
+.glass-toast {
+  background: rgba(19, 27, 42, 0.86);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 36px -10px rgba(15, 23, 42, 0.3);
+}
+
+/* Signature hatched unfilled progress track */
+.hatch-track {
+  background-color: rgba(19, 27, 42, 0.05);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(19, 27, 42, 0.1) 4px,
+    rgba(19, 27, 42, 0.1) 5.5px
+  );
 }
 
 /* Non-color Overload pattern (WCAG accessibility) */
@@ -93,18 +269,22 @@
     -45deg,
     transparent,
     transparent 6px,
-    rgba(185, 28, 28, 0.1) 6px,
-    rgba(185, 28, 28, 0.1) 9px
+    rgba(179, 38, 30, 0.12) 6px,
+    rgba(179, 38, 30, 0.12) 9px
   );
 }
 
-/* Restrained neutral elevation */
+/* Safe area bottom padding for PWA mobile floating dock */
+.pb-pwa-dock {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 .shadow-float {
-  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08), 0 1px 2px rgba(24, 24, 27, 0.05);
+  box-shadow: 0 12px 32px -6px rgba(19, 34, 62, 0.16), 0 1px 2px rgba(19, 34, 62, 0.06);
 }
 
 .shadow-subtle {
-  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+  box-shadow: 0 2px 8px -2px rgba(19, 34, 62, 0.08), 0 1px 2px rgba(19, 34, 62, 0.04);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -115,7 +295,6 @@
   scrollbar-width: none;
 }
 
-/* Single purposeful enter motion */
 @keyframes sheetEnter {
   from {
     transform: translateY(12px);
@@ -128,16 +307,27 @@
 }
 
 .animate-sheet {
-  animation: sheetEnter 280ms var(--ease-standard) forwards;
+  animation: sheetEnter 240ms var(--ease-standard) forwards;
 }
 
-/* 1-click Grayscale Low-Fi Wireframe Mode for Figma export */
-.wireframe-mode {
-  filter: grayscale(100%) contrast(1.06);
-}
-
-.wireframe-mode * {
-  box-shadow: none !important;
+/* Accessibility: Apple Liquid Glass reduced-transparency & reduced-motion fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .glass-subtle,
+  .glass-pill,
+  .glass-bar,
+  .glass-sheet,
+  .glass-dock {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #D5DCE6;
+  }
+  .glass-toast {
+    background: #131B2A;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

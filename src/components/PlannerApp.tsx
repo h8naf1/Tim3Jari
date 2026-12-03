@@ -1,18 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  Calendar,
-  Download,
-  FileUp,
-  ListChecks,
-  MessageSquare,
-  Plus,
-  User,
-  WifiOff,
-  X,
-} from "lucide-react";
+import { Activity, Calendar, ListChecks, User } from "lucide-react";
 import {
   DEMO_PERSONAS,
   DEMO_WEEK_DATES,
@@ -29,16 +18,19 @@ import type {
   SubTaskItem,
   TaskItem,
 } from "@/lib/engine/types";
-import { CalendarView } from "@/components/CalendarView";
-import { LoadHeatmapView } from "@/components/LoadHeatmapView";
-import { TasksView } from "@/components/TasksView";
-import { ProfileView } from "@/components/ProfileView";
-import { AddActivitySheet } from "@/components/AddActivitySheet";
-import { DecisionSheet } from "@/components/DecisionSheet";
-import { EventDetailSheet } from "@/components/EventDetailSheet";
-import { ImportScheduleSheet } from "@/components/ImportScheduleSheet";
-
-type ActiveTab = "kalender" | "beban" | "tugas" | "profil";
+import { DesktopSidebar } from "@/components/layout/DesktopSidebar";
+import { FloatingDock } from "@/components/layout/FloatingDock";
+import { MobileHeader } from "@/components/layout/MobileHeader";
+import { ToastBanner } from "@/components/layout/ToastBanner";
+import type { ActiveTab, NavItemDef } from "@/components/layout/types";
+import { AddActivitySheet } from "@/components/modals/AddActivitySheet";
+import { DecisionSheet } from "@/components/modals/DecisionSheet";
+import { EventDetailSheet } from "@/components/modals/EventDetailSheet";
+import { ImportScheduleSheet } from "@/components/modals/ImportScheduleSheet";
+import { CalendarPage } from "@/views/CalendarPage";
+import { ProfilePage } from "@/views/ProfilePage";
+import { TasksPage } from "@/views/TasksPage";
+import { WorkloadPage } from "@/views/WorkloadPage";
 
 const INITIAL_USER = DEMO_PERSONAS[0];
 
@@ -86,7 +78,7 @@ export function PlannerApp() {
   const [selectedAltId, setSelectedAltId] = useState<string | null>(null);
   const [decisionOpen, setDecisionOpen] = useState(false);
 
-  // PWA Install Banner
+  // PWA Install Banner & Toast
   const [completedFlows, setCompletedFlows] = useState(0);
   const [installDismissed, setInstallDismissed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -365,12 +357,7 @@ export function PlannerApp() {
     }
   };
 
-  const navItems: Array<{
-    id: ActiveTab;
-    label: string;
-    Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-    count?: number;
-  }> = [
+  const navItems: NavItemDef[] = [
     {
       id: "kalender",
       label: "Kalender",
@@ -387,192 +374,31 @@ export function PlannerApp() {
     { id: "profil", label: "Profil", Icon: User },
   ];
 
+  const showInstallBanner = completedFlows >= 1 && !installDismissed;
+
   return (
-    <div className="min-h-dvh bg-[#F7F6F3] lg:flex">
-      {/* ==================== DESKTOP SIDEBAR (260px) ==================== */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh bg-white border-r border-[rgba(24,24,27,0.08)] p-4 overflow-y-auto">
-        <div className="flex items-center gap-2.5 px-2 py-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/icon.svg"
-            alt="Penjadwal Cerdas"
-            className="w-7 h-7 rounded-[6px] shrink-0"
-          />
-          <span className="text-[15px] font-semibold text-[#18181B] tracking-[-0.01em]">
-            Penjadwal Cerdas
-          </span>
-        </div>
+    <div className="min-h-dvh lg:flex">
+      <DesktopSidebar
+        userName={INITIAL_USER.nama}
+        kapasitasJamPerHari={profile.kapasitasJamPerHari}
+        activeTab={activeTab}
+        navItems={navItems}
+        onSelectTab={setActiveTab}
+        onOpenAdd={(tab) => handleOpenAdd(undefined, tab)}
+        onOpenImport={() => setImportSheetOpen(true)}
+      />
 
-        {/* Primary Action */}
-        <div className="mt-5 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => handleOpenAdd(undefined, "ai")}
-            className="h-10 w-full rounded-[8px] bg-[#18181B] text-white text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#27272A] transition-colors"
-          >
-            <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-            Tambah kegiatan
-          </button>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleOpenAdd(undefined, "whatsapp")}
-              className="h-8 rounded-[8px] bg-[#F7F6F3] hover:bg-[#F0EEEA] hairline text-xs font-medium text-[#52525B] inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <MessageSquare
-                className="w-3.5 h-3.5 text-[#71717A]"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              WhatsApp
-            </button>
-            <button
-              type="button"
-              onClick={() => setImportSheetOpen(true)}
-              className="h-8 rounded-[8px] bg-[#F7F6F3] hover:bg-[#F0EEEA] hairline text-xs font-medium text-[#52525B] inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <FileUp
-                className="w-3.5 h-3.5 text-[#71717A]"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              KRS / .ics
-            </button>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <p className="mt-6 mb-2 px-2 text-xs text-[#71717A]">Ruang kerja</p>
-        <nav aria-label="Navigasi desktop" className="flex flex-col gap-1">
-          {navItems.map(({ id, label, Icon, count }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                className={`h-9 px-2.5 rounded-[8px] flex items-center justify-between text-sm transition-colors ${
-                  active
-                    ? "bg-[#F0EEEA] text-[#18181B] font-medium"
-                    : "text-[#52525B] hover:bg-[#F7F6F3] hover:text-[#18181B]"
-                }`}
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? "text-[#18181B]" : "text-[#71717A]"
-                    }`}
-                    strokeWidth={1.5}
-                  />
-                  <span>{label}</span>
-                </span>
-                {count !== undefined && (
-                  <span className="text-xs font-mono-num text-[#71717A]">
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Quiet Account Footer */}
-        <div className="mt-auto pt-4 border-t border-[rgba(24,24,27,0.08)] px-2">
-          <p className="text-sm font-medium text-[#18181B]">
-            {INITIAL_USER.nama}
-          </p>
-          <p className="text-xs text-[#71717A] font-mono-num mt-0.5">
-            Kapasitas {profile.kapasitasJamPerHari} jam/hari · WIB
-          </p>
-        </div>
-      </aside>
-
-      {/* ==================== MAIN CONTENT COLUMN ==================== */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile & Tablet Clean Header (< 1024px) */}
-        <div className="lg:hidden sticky top-0 z-30 bg-[#F7F6F3]/95 px-4 sm:px-6 py-3 border-b border-[rgba(24,24,27,0.08)]">
-          <div className="max-w-[720px] mx-auto flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/icon.svg"
-                  alt="Penjadwal Cerdas"
-                  className="w-6 h-6 rounded-[6px] shrink-0"
-                />
-                <span className="text-sm font-semibold text-[#18181B]">
-                  Penjadwal Cerdas
-                </span>
-              </div>
-              <span className="text-xs text-[#71717A] font-mono-num">
-                {profile.kapasitasJamPerHari} jam/hari · WIB
-              </span>
-            </div>
+        <MobileHeader
+          kapasitasJamPerHari={profile.kapasitasJamPerHari}
+          isOffline={isOffline}
+          showInstallBanner={showInstallBanner}
+          onDismissInstall={() => setInstallDismissed(true)}
+        />
 
-            {isOffline && (
-              <div className="rounded-[8px] bg-[#FEF3DC] text-[#713F12] px-3 py-2 flex items-center gap-2 text-xs font-medium">
-                <WifiOff className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>
-                  Sedang luring · kalender dan hitungan beban tetap aktif
-                </span>
-              </div>
-            )}
-
-            {completedFlows >= 1 && !installDismissed && !isOffline && (
-              <div className="rounded-[8px] bg-[#EDF2FD] text-[#163A91] px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                <span className="flex items-center gap-2 font-medium">
-                  <Download className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  Pasang di layar utama untuk akses cepat saat luring
-                </span>
-                <button
-                  type="button"
-                  aria-label="Tutup banner pasang"
-                  onClick={() => setInstallDismissed(true)}
-                  className="w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Desktop Status Banners */}
-        {(isOffline || (completedFlows >= 1 && !installDismissed)) && (
-          <div className="hidden lg:block w-full max-w-[1200px] mx-auto px-8 pt-6">
-            {isOffline && (
-              <div className="rounded-[10px] bg-[#FEF3DC] border border-[#B45309]/20 text-[#713F12] px-4 py-2.5 flex items-center gap-2 text-xs font-medium">
-                <WifiOff className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>
-                  Sedang luring · kalender dan perhitungan beban tetap berjalan
-                  lokal
-                </span>
-              </div>
-            )}
-            {completedFlows >= 1 && !installDismissed && !isOffline && (
-              <div className="rounded-[10px] bg-[#EDF2FD] border border-[#2457D6]/20 text-[#163A91] px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-                <span className="flex items-center gap-2 font-medium">
-                  <Download className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  Aplikasi ini mendukung PWA dan dapat dipasang di layar utama
-                </span>
-                <button
-                  type="button"
-                  aria-label="Tutup banner pasang"
-                  onClick={() => setInstallDismissed(true)}
-                  className="w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Active Screen */}
-        <main className="flex-1 w-full max-w-[720px] lg:max-w-[1200px] mx-auto pt-4 lg:pt-6">
+        <main className="flex-1 w-full max-w-[740px] lg:max-w-[1240px] mx-auto pt-5 lg:pt-7">
           {activeTab === "kalender" && (
-            <CalendarView
+            <CalendarPage
               userName={INITIAL_USER.nama}
               weekDates={DEMO_WEEK_DATES}
               todayDate={TODAY_DATE}
@@ -593,7 +419,7 @@ export function PlannerApp() {
           )}
 
           {activeTab === "beban" && (
-            <LoadHeatmapView
+            <WorkloadPage
               weekDates={DEMO_WEEK_DATES}
               events={events}
               weeklyScore={weeklyScore}
@@ -628,7 +454,7 @@ export function PlannerApp() {
           )}
 
           {activeTab === "tugas" && (
-            <TasksView
+            <TasksPage
               tasks={tasks}
               events={events}
               profile={profile}
@@ -661,7 +487,7 @@ export function PlannerApp() {
           )}
 
           {activeTab === "profil" && (
-            <ProfileView
+            <ProfilePage
               profile={profile}
               onUpdateProfile={setProfile}
               isOffline={isOffline}
@@ -682,72 +508,15 @@ export function PlannerApp() {
         </main>
       </div>
 
-      {/* Toast */}
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-[136px] lg:bottom-6 left-1/2 lg:left-auto lg:right-6 -translate-x-1/2 lg:translate-x-0 z-40 w-[calc(100%-32px)] max-w-[380px] rounded-[10px] bg-[#18181B] text-white px-4 py-3 text-sm font-medium shadow-float flex items-center justify-between gap-2"
-        >
-          <span>{toast}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Tutup notifikasi"
-            className="text-white/70 hover:text-white"
-          >
-            <X className="w-4 h-4" strokeWidth={1.5} />
-          </button>
-        </div>
-      )}
+      <ToastBanner message={toast} onDismiss={() => setToast(null)} />
 
-      {/* Mobile/Tablet Floating Action Button (< 1024px) */}
-      <button
-        type="button"
-        onClick={() => handleOpenAdd(undefined, "ai")}
-        aria-label="Tambah kegiatan baru"
-        className="lg:hidden fixed bottom-[80px] right-4 sm:right-[max(24px,calc(50%-336px))] z-30 w-14 h-14 rounded-[14px] bg-[#18181B] text-white shadow-float flex items-center justify-center active:scale-[0.97] transition-transform"
-      >
-        <Plus className="w-5 h-5" strokeWidth={1.75} />
-      </button>
+      <FloatingDock
+        activeTab={activeTab}
+        navItems={navItems}
+        onSelectTab={setActiveTab}
+        onQuickAdd={() => handleOpenAdd(undefined, "ai")}
+      />
 
-      {/* Mobile/Tablet Bottom Navigation (< 1024px) */}
-      <nav
-        aria-label="Navigasi utama"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white border-t border-[rgba(24,24,27,0.08)] flex justify-center"
-      >
-        <div className="w-full max-w-[720px] grid grid-cols-4 items-center px-2">
-          {navItems.map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                className="h-12 flex flex-col items-center justify-center gap-1"
-              >
-                <span
-                  className={`inline-flex items-center justify-center rounded-[8px] px-3 py-1 transition-colors ${
-                    active
-                      ? "bg-[#EDF2FD] text-[#2457D6]"
-                      : "text-[#71717A]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" strokeWidth={1.5} />
-                </span>
-                <span
-                  className={`text-[11px] font-medium ${
-                    active ? "text-[#18181B]" : "text-[#71717A]"
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Sheets / Modals */}
       <AddActivitySheet
         open={addSheetOpen}
         onClose={() => setAddSheetOpen(false)}

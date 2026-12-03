@@ -81,14 +81,14 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         lokasi: "Gd. FTI R.302",
         status: "aktif",
       },
-      // Kamis 3 Des (padat: kuliah + lab + rapat himpunan sampai 18.50 -> jika ditambah UKM 19.00 jadi jeda 10 mnt & Overload!)
+      // Kamis 3 Des (padat tapi belum overload: ~65; jika ditambah UKM 19.00 jadi jeda 10 mnt & naik ke Overload)
       {
         id: "raka-6",
         judul: "Kuliah Rekayasa Perangkat Lunak",
         kategori: "kuliah",
         tanggal: "2026-12-03",
-        mulaiMenit: 480, // 08.00
-        selesaiMenit: 630, // 10.30
+        mulaiMenit: 510, // 08.30
+        selesaiMenit: 630, // 10.30 (2 jam)
         lokasi: "Gd. FTI R.105",
         status: "aktif",
       },
@@ -98,7 +98,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         kategori: "kuliah",
         tanggal: "2026-12-03",
         mulaiMenit: 780, // 13.00
-        selesaiMenit: 900, // 15.00
+        selesaiMenit: 870, // 14.30 (1.5 jam)
         lokasi: "Lab RPL",
         status: "aktif",
       },
@@ -107,8 +107,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         judul: "Rapat Divisi Acara Himpunan",
         kategori: "organisasi",
         tanggal: "2026-12-03",
-        mulaiMenit: 960, // 16.00
-        selesaiMenit: 1130, // 18.50 -> jeda hanya 10 menit sebelum 19.00!
+        mulaiMenit: 990, // 16.30
+        selesaiMenit: 1130, // 18.50 (2 jam 20 mnt -> jeda hanya 10 menit sebelum 19.00)
         lokasi: "Sekretariat HMTI",
         status: "aktif",
       },

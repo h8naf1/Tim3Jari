@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import {
   AlertTriangle,
-  Bell,
   CalendarPlus,
   CheckCircle2,
   Circle,
@@ -17,11 +16,16 @@ import type {
   SubTaskItem,
   TaskItem,
 } from "@/lib/engine/types";
-import { diffDays, formatTanggalPendek } from "@/lib/engine/rules";
+import {
+  diffDays,
+  formatAngka,
+  formatTanggalPendek,
+} from "@/lib/engine/rules";
 import { autoPlaceSubTasks } from "@/lib/engine/ics-and-scheduler";
-import { AITag } from "@/components/ui/Badges";
+import { AITag, AppButton, GlassCard } from "@/ui";
+import { ProactiveDeadlineBanner } from "@/components/calendar/ProactiveDeadlineBanner";
 
-interface TasksViewProps {
+interface TasksPageProps {
   tasks: TaskItem[];
   events: EventItem[];
   profile: CapacityProfile;
@@ -39,7 +43,7 @@ interface TasksViewProps {
   onSimulateSubtaskSlots: (task: TaskItem, placedDrafts: EventItem[]) => void;
 }
 
-export function TasksView({
+export function TasksPage({
   tasks,
   events,
   profile,
@@ -52,7 +56,7 @@ export function TasksView({
   onTaskReminderAction,
   onScheduleTaskSlot,
   onSimulateSubtaskSlots,
-}: TasksViewProps) {
+}: TasksPageProps) {
   const [showNewForm, setShowNewForm] = useState(false);
   const [newJudul, setNewJudul] = useState("");
   const [newMatkul, setNewMatkul] = useState("Proyek Akhir");
@@ -139,78 +143,45 @@ export function TasksView({
   };
 
   return (
-    <div className="flex flex-col gap-6 px-4 sm:px-6 lg:px-8 pb-28 lg:pb-12">
+    <div className="flex flex-col gap-5 px-4 sm:px-6 lg:px-8 pb-pwa-dock lg:pb-12">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] lg:text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-[24px] lg:text-[28px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#131B2A]">
             Tugas dan deadline
           </h1>
-          <p className="mt-1 text-sm text-[#52525B]">
-            <span className="font-mono-num">{pendingCount}</span> tugas aktif ·{" "}
-            <span className="font-mono-num">{unscheduledCount}</span> belum
-            memiliki slot kerja
+          <p className="mt-1 text-sm text-[#445066] leading-[1.5]">
+            <span className="tnum font-semibold text-[#131B2A]">
+              {pendingCount}
+            </span>{" "}
+            tugas aktif ·{" "}
+            <span className="tnum font-semibold text-[#131B2A]">
+              {unscheduledCount}
+            </span>{" "}
+            belum memiliki slot kerja
           </p>
         </div>
-        <button
-          type="button"
+        <AppButton
+          tone="primary"
           onClick={() => setShowNewForm((v) => !v)}
-          className="h-10 px-4 rounded-[8px] bg-[#18181B] text-white text-sm font-medium inline-flex items-center gap-1.5 hover:bg-[#27272A] transition-colors shrink-0"
+          className="shrink-0"
         >
-          <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           Tambah tugas
-        </button>
+        </AppButton>
       </header>
 
-      {/* Proactive Alert */}
       {proactiveAlerts.length > 0 && (
-        <section className="rounded-[12px] bg-[#FEF3DC] border border-[#B45309]/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-2.5 text-sm text-[#713F12]">
-            <Bell
-              className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5 sm:mt-0"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <p>
-              <span className="font-medium">{proactiveAlerts[0].judul}</span>{" "}
-              jatuh tempo dalam 48 jam (
-              {formatTanggalPendek(proactiveAlerts[0].deadlineTanggal)}) tanpa
-              slot kerja
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onScheduleTaskSlot(proactiveAlerts[0])}
-              className="h-8 px-3 rounded-[8px] bg-[#18181B] text-white text-xs font-medium"
-            >
-              Jadwalkan slot
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onTaskReminderAction(proactiveAlerts[0].id, "ditunda")
-              }
-              className="h-8 px-3 rounded-[8px] bg-white border border-[#B45309]/25 text-[#713F12] text-xs font-medium"
-            >
-              Tunda
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onTaskReminderAction(proactiveAlerts[0].id, "diabaikan")
-              }
-              className="h-8 px-2 text-xs text-[#713F12] hover:underline"
-            >
-              Abaikan
-            </button>
-          </div>
-        </section>
+        <ProactiveDeadlineBanner
+          task={proactiveAlerts[0]}
+          variant="tasks"
+          onSchedule={onScheduleTaskSlot}
+          onAction={onTaskReminderAction}
+        />
       )}
 
-      {/* New Task Form */}
       {showNewForm && (
-        <section className="bg-white rounded-[12px] border border-[#2457D6]/40 shadow-subtle p-5 flex flex-col gap-3 max-w-[600px]">
-          <h2 className="text-[15px] font-medium text-[#18181B]">
+        <GlassCard className="flex flex-col gap-3 max-w-[600px]">
+          <h2 className="text-[15px] font-semibold text-[#131B2A]">
             Tugas baru
           </h2>
           <input
@@ -218,7 +189,7 @@ export function TasksView({
             value={newJudul}
             onChange={(e) => setNewJudul(e.target.value)}
             placeholder="Judul tugas, misal: Makalah Analisis Sistem"
-            className="w-full h-11 rounded-[8px] border border-[#C7C4BC] px-3 text-base sm:text-sm text-[#18181B]"
+            className="w-full h-11 rounded-[12px] border border-[rgba(19,27,42,0.14)] bg-white/90 px-3 text-base sm:text-sm text-[#131B2A]"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -226,12 +197,12 @@ export function TasksView({
               value={newMatkul}
               onChange={(e) => setNewMatkul(e.target.value)}
               placeholder="Mata kuliah"
-              className="h-11 rounded-[8px] border border-[#C7C4BC] px-3 text-base sm:text-sm text-[#18181B]"
+              className="h-11 rounded-[12px] border border-[rgba(19,27,42,0.14)] bg-white/90 px-3 text-base sm:text-sm text-[#131B2A]"
             />
             <select
               value={newDeadline}
               onChange={(e) => setNewDeadline(e.target.value)}
-              className="h-11 rounded-[8px] border border-[#C7C4BC] px-3 text-sm bg-white text-[#18181B]"
+              className="h-11 rounded-[12px] border border-[rgba(19,27,42,0.14)] px-3 text-sm bg-white/90 text-[#131B2A]"
             >
               {weekDates.map((d) => (
                 <option key={d} value={d}>
@@ -240,8 +211,8 @@ export function TasksView({
               ))}
             </select>
           </div>
-          <div className="flex items-center justify-between text-xs text-[#52525B]">
-            <span className="font-mono-num">
+          <div className="flex items-center justify-between text-xs text-[#445066]">
+            <span className="tnum">
               Estimasi {newEstMax - 1}–{newEstMax} jam
             </span>
             <div className="flex gap-1.5">
@@ -250,10 +221,10 @@ export function TasksView({
                   key={h}
                   type="button"
                   onClick={() => setNewEstMax(h)}
-                  className={`h-8 px-3 rounded-[6px] border font-mono-num ${
+                  className={`h-8 px-3 rounded-full border tnum transition-colors ${
                     newEstMax === h
-                      ? "bg-[#EDF2FD] border-[#2457D6] text-[#163A91] font-medium"
-                      : "bg-white border-[rgba(24,24,27,0.1)] text-[#52525B]"
+                      ? "bg-[#DCE7FC] border-[#2457D6] text-[#13317D] font-semibold"
+                      : "bg-white/80 border-[rgba(19,27,42,0.1)] text-[#445066]"
                   }`}
                 >
                   {h} jam
@@ -262,31 +233,22 @@ export function TasksView({
             </div>
           </div>
           <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleCreateTask}
-              className="h-10 px-4 rounded-[8px] bg-[#2457D6] text-white text-sm font-medium"
-            >
+            <AppButton tone="primary" onClick={handleCreateTask}>
               Simpan tugas
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowNewForm(false)}
-              className="h-10 px-4 rounded-[8px] bg-white border border-[#C7C4BC] text-[#18181B] text-sm font-medium"
-            >
+            </AppButton>
+            <AppButton tone="glass" onClick={() => setShowNewForm(false)}>
               Batal
-            </button>
+            </AppButton>
           </div>
-        </section>
+        </GlassCard>
       )}
 
       {breakError && (
-        <div className="rounded-[10px] bg-[#FDE8E8] text-[#7F1D1D] px-4 py-3 text-xs font-medium">
+        <div className="rounded-[14px] bg-[#FBE4E1] text-[#7A1812] px-4 py-3 text-xs font-medium">
           {breakError}
         </div>
       )}
 
-      {/* Task Cards Grid */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {tasks.map((task) => {
           const daysLeft = diffDays(todayDate, task.deadlineTanggal);
@@ -294,9 +256,9 @@ export function TasksView({
           const isBreaking = breakingTaskId === task.id;
 
           return (
-            <div
+            <GlassCard
               key={task.id}
-              className="bg-white rounded-[12px] hairline shadow-subtle p-5 flex flex-col gap-3.5"
+              className="flex flex-col gap-3.5 transition-[border-color,box-shadow] duration-200 hover:border-[#2457D6]/25 hover:shadow-float"
             >
               <div className="flex items-start gap-3">
                 <button
@@ -305,16 +267,16 @@ export function TasksView({
                   aria-label={
                     task.selesai ? "Tandai belum selesai" : "Tandai selesai"
                   }
-                  className="w-8 h-8 -ml-1 -mt-1 rounded-[8px] flex items-center justify-center shrink-0 hover:bg-[#F7F6F3] transition-colors"
+                  className="w-8 h-8 -ml-1 -mt-1 rounded-full flex items-center justify-center shrink-0 hover:bg-black/[0.04] transition-colors"
                 >
                   {task.selesai ? (
                     <CheckCircle2
-                      className="w-5 h-5 text-[#16A34A]"
+                      className="w-5 h-5 text-[#1E7A4F]"
                       strokeWidth={1.75}
                     />
                   ) : (
                     <Circle
-                      className="w-5 h-5 text-[#A1A1AA]"
+                      className="w-5 h-5 text-[#9AA2B1]"
                       strokeWidth={1.5}
                     />
                   )}
@@ -322,29 +284,30 @@ export function TasksView({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-[#52525B]">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#445066]">
                       <span
-                        className="w-1.5 h-1.5 rounded-full bg-[#A22D71]"
+                        className="w-1.5 h-1.5 rounded-full bg-[#B83280]"
                         aria-hidden="true"
                       />
                       {task.mataKuliah}
                     </span>
-                    <span className="text-xs font-mono-num text-[#71717A]">
-                      {task.estimasiJamMin}–{task.estimasiJamMaks} jam
+                    <span className="text-xs tnum text-[#5B677D]">
+                      {formatAngka(task.estimasiJamMin)}–
+                      {formatAngka(task.estimasiJamMaks)} jam
                     </span>
                   </div>
 
                   <h2
-                    className={`mt-1 text-[15px] font-medium ${
+                    className={`mt-1 text-[15px] font-semibold ${
                       task.selesai
-                        ? "line-through text-[#71717A]"
-                        : "text-[#18181B]"
+                        ? "line-through text-[#5B677D]"
+                        : "text-[#131B2A]"
                     }`}
                   >
                     {task.judul}
                   </h2>
 
-                  <p className="mt-1.5 text-xs text-[#71717A] inline-flex items-center gap-1.5 font-mono-num">
+                  <p className="mt-1.5 text-xs text-[#5B677D] inline-flex items-center gap-1.5 tnum">
                     <Clock
                       className="w-3.5 h-3.5 shrink-0"
                       strokeWidth={1.5}
@@ -355,7 +318,7 @@ export function TasksView({
                       {task.deadlineJam}
                     </span>
                     {daysLeft >= 0 && !task.selesai && (
-                      <span className="text-[#18181B] font-medium">
+                      <span className="text-[#131B2A] font-medium">
                         · {daysLeft === 0 ? "hari ini" : `${daysLeft} hari lagi`}
                       </span>
                     )}
@@ -363,12 +326,11 @@ export function TasksView({
                 </div>
               </div>
 
-              {/* Sub-tasks AI Breakdown */}
               {!task.selesai && task.subtugas && task.subtugas.length > 0 && (
-                <div className="rounded-[10px] bg-[#F5F2FC] border border-[#5B38C4]/20 p-3.5 flex flex-col gap-2">
+                <div className="rounded-[16px] bg-[#EFE9FD]/90 border border-[#6740D0]/20 p-3.5 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <AITag text="Sub-tugas perkiraan" />
-                    <span className="text-xs text-[#462B99]/80">
+                    <span className="text-xs text-[#35208A]/80">
                       Dapat dihapus sebelum dijadwalkan
                     </span>
                   </div>
@@ -376,14 +338,15 @@ export function TasksView({
                   {task.subtugas.map((st) => (
                     <div
                       key={st.id}
-                      className="rounded-[8px] bg-white hairline px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                      className="rounded-[12px] bg-white/95 hairline px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-[#18181B] truncate">
+                        <p className="font-medium text-[#131B2A] truncate">
                           {st.judul}
                         </p>
-                        <p className="text-[#71717A] font-mono-num">
-                          {st.estimasiJamMin}–{st.estimasiJamMaks} jam
+                        <p className="text-[#5B677D] tnum">
+                          {formatAngka(st.estimasiJamMin)}–
+                          {formatAngka(st.estimasiJamMaks)} jam
                         </p>
                       </div>
                       <button
@@ -395,30 +358,32 @@ export function TasksView({
                             (task.subtugas ?? []).filter((x) => x.id !== st.id)
                           )
                         }
-                        className="w-7 h-7 rounded-[6px] flex items-center justify-center text-[#71717A] hover:text-[#7F1D1D] hover:bg-[#FDE8E8] transition-colors"
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#5B677D] hover:text-[#7A1812] hover:bg-[#FBE4E1] transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   ))}
 
-                  <button
-                    type="button"
+                  <AppButton
+                    tone="primary"
+                    size="sm"
+                    fullWidth
+                    className="mt-1 h-9"
                     onClick={() => handlePlaceSubtasks(task)}
-                    className="mt-1 h-9 rounded-[8px] bg-[#2457D6] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
                   >
                     <CalendarPlus className="w-4 h-4" strokeWidth={1.5} />
                     Tempatkan ke slot kosong otomatis
-                  </button>
+                  </AppButton>
                 </div>
               )}
 
               {needsSlot && (
                 <div className="flex flex-col gap-2">
-                  <div className="rounded-[8px] bg-[#FEF3DC] text-[#713F12] px-3 py-2 flex items-center justify-between gap-2">
+                  <div className="rounded-[12px] bg-[#FFF0D1] text-[#5C3700] px-3 py-2 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium flex items-center gap-1.5">
                       <AlertTriangle
-                        className="w-3.5 h-3.5 text-[#B45309] shrink-0"
+                        className="w-3.5 h-3.5 text-[#B4690E] shrink-0"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -427,40 +392,40 @@ export function TasksView({
                     <button
                       type="button"
                       onClick={() => onScheduleTaskSlot(task)}
-                      className="h-7 px-2.5 rounded-[6px] bg-white border border-[#B45309]/25 text-[#18181B] text-xs font-medium shrink-0"
+                      className="h-7 px-3 rounded-full bg-white border border-[#9A5B00]/25 text-[#131B2A] text-xs font-medium shrink-0 hover:bg-white/80 transition-colors"
                     >
                       Jadwalkan 1 slot
                     </button>
                   </div>
 
                   {(!task.subtugas || task.subtugas.length === 0) && (
-                    <button
-                      type="button"
-                      disabled={isBreaking || isOffline}
+                    <AppButton
+                      tone="ai"
+                      size="sm"
+                      fullWidth
+                      className="h-9"
+                      isDisabled={isBreaking || isOffline}
                       onClick={() => handleBreakdownAI(task)}
-                      className="h-9 rounded-[8px] bg-[#F5F2FC] border border-[#5B38C4]/20 text-[#462B99] text-xs font-medium inline-flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                      <span>
-                        {isBreaking
-                          ? "Menyusun sub-tugas..."
-                          : "Pecah jadi sub-tugas dengan AI"}
-                      </span>
-                    </button>
+                      {isBreaking
+                        ? "Menyusun sub-tugas..."
+                        : "Pecah jadi sub-tugas dengan AI"}
+                    </AppButton>
                   )}
                 </div>
               )}
 
               {!task.selesai && task.punyaSlotKerja && (
-                <div className="rounded-[8px] bg-[#E7F4EC] text-[#14532D] px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5">
+                <div className="rounded-[12px] bg-[#E3F3EA] text-[#124D31] px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5">
                   <CheckCircle2
-                    className="w-3.5 h-3.5 text-[#16A34A]"
+                    className="w-3.5 h-3.5 text-[#1E7A4F]"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   Sudah memiliki slot kerja di kalender
                 </div>
               )}
-            </div>
+            </GlassCard>
           );
         })}
       </section>
